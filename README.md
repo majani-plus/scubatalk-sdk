@@ -235,7 +235,7 @@ Published on npm as [`scubatalk-sdk`](https://www.npmjs.com/package/scubatalk-sd
 | Media and resources | gallery browse, upload, delete, comment, react; resources browse, edit (with preview dry run), post update, download, review                                                                                                                                              |
 | Errors              | invalid credentials, two-step failure, edit window passed, reacting to your own post, not found, login required, validation with per-field messages                                                                                                                       |
 
-**Not verified live:** reports. They're built from the site's own form, and need a live check before the app goes to the stores.
+**Not verified live:** reports. They're built from the site's own form and tested on the mock site.
 
 Chat: reading and the poll (`room`, `since`, the user list) are checked live; `send`, `like`, `report`, `older`, `join`, `leave` and `setStatus` are built from the add-on's script and tested on the mock site only.
 
@@ -245,7 +245,7 @@ Built from the site's forms and tested on the mock site only (they're public or 
 
 **Out of scope:** moderator tools, trader feedback.
 
-**CI:** the GitHub Actions workflows (`.github/workflows/`) haven't run on GitHub yet. Everything they check passes locally: lint, type check, the offline tests, package checks, and loading the built package on Node 20, Node 26 and Bun.
+**CI:** GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request: lint, type check, package and docs checks, the offline tests on Node 22, 24 and 26, and loading the built package on Node 20 and Bun.
 
 ## Being a good citizen
 
@@ -257,9 +257,9 @@ Built from the site's forms and tested on the mock site only (they're public or 
 
 | Repo                                                                        | What it is                                                                                                        |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [scubatalk-app](https://github.com/majani-plus/scubatalk-app)               | The ScubaTalk iOS and Android app (Expo). Its first user; it installs this SDK from npm.                          |
+| [scubatalk-app](https://github.com/majani-plus/scubatalk-app)               | The ScubaTalk iOS and Android app (Expo), on [Google Play](https://play.google.com/store/apps/details?id=app.scubatalk). Its first user; it installs this SDK from npm.                          |
 | [scubatalk-push-relay](https://github.com/majani-plus/scubatalk-push-relay) | A Cloudflare Worker that forwards ScubaBoard's encrypted Web Push to APNs and FCM ([docs/push.md](docs/push.md)). |
-| [scubatalk-web](https://github.com/majani-plus/scubatalk-web)               | The website, [scubatalk.app](https://scubatalk.app), where these guides will also be published.                   |
+| [scubatalk-web](https://github.com/majani-plus/scubatalk-web)               | The website, [scubatalk.app](https://scubatalk.app). It also publishes these guides and the API reference at [scubatalk.app/sdk](https://scubatalk.app/sdk).                   |
 
 ## Contributing
 
