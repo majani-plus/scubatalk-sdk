@@ -20,6 +20,7 @@ import {
   parseBookmarks,
   parseReactionCounts,
   parseResource,
+  parseResourceList,
   parseResourceUpdates,
   parseSearchForm,
 } from '../src/parse-site.ts';
@@ -98,6 +99,28 @@ test('resources: updates tab, post-update permission; search form choices', () =
     '$1<a href="https://docs.google.com/document/d/abc/edit">notes</a>',
   );
   assert.equal(parseResource(rated).canEdit, false);
+
+  // Awaiting approval: XenForo marks the row `is-moderated` with a status icon, and the page with a blockStatus.
+  assert.equal(parseResource(fx('resource.html')).moderated, undefined);
+  const waiting = fx('resource.html').replace(
+    '<article class="resourceBody-main',
+    '<dl class="blockStatus"><dt>Status</dt><dd class="blockStatus-message blockStatus-message--moderated">Awaiting approval before being displayed publicly.</dd></dl><article class="resourceBody-main',
+  );
+  assert.equal(parseResource(waiting).moderated, true);
+  assert.ok(parseResourceList(fx('resources-list.html')).items.every((r) => r.moderated === undefined));
+  const list = parseResourceList(
+    fx('resources-list.html')
+      .replace(
+        'structItem--resource   js-inlineModContainer js-resourceListItem-34',
+        'structItem--resource  is-moderated js-inlineModContainer js-resourceListItem-34',
+      )
+      .replace(
+        '<i class="structItem-status structItem-status--watched"',
+        '<i class="structItem-status structItem-status--moderated" aria-hidden="true" title="Awaiting approval"></i><i class="structItem-status structItem-status--watched"',
+      ),
+  ).items;
+  assert.equal(list.find((r) => r.id === 34)?.moderated, true);
+  assert.equal(list.filter((r) => r.moderated).length, 1);
 
   const s = parseSearchForm(fx('search-form.html'));
   assert.deepEqual(s.prefixes[0], { id: 47, title: 'Unknown', group: 'Accidents & Incidents' });
