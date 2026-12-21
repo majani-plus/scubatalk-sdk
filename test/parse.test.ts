@@ -212,3 +212,32 @@ test('article threads: the first post (message--article) is position 1 with its 
   assert.ok(t.items[0].html.length > 100);
   assert.equal(t.items[1].author.name, 'member9');
 });
+
+test('thread-media: Attachments list (name, image type) and a lazy s9e YouTube embed', async () => {
+  const { parseContent } = await import('../src/content.ts');
+  const t = p.parseThread(fx('thread-media.html'));
+  const [first, second] = t.items;
+  assert.deepEqual(first.attachments, [
+    {
+      id: 976316,
+      name: 'suunto display.JPG',
+      url: 'https://scubaboard.com/community/attachments/suunto-display-jpg.976316/',
+      thumbnailUrl: 'https://scubaboard.com/community/data/attachments/912/912439-20264bc31815b9f51f84872b6ee622a4.jpg?hash=uQ5AdSFSJM',
+      type: 'image',
+    },
+  ]);
+  assert.deepEqual(second.attachments, []);
+  // The iframe isn't in the page yet: s9e keeps its attributes in data-s9e-mediaembed-iframe until it scrolls in.
+  assert.deepEqual(
+    parseContent(second.html).filter((b) => b.type === 'embed'),
+    [
+      {
+        type: 'embed',
+        provider: 'youtube',
+        url: 'https://www.youtube.com/watch?v=5LxGgK53boI&t=39',
+        id: '5LxGgK53boI',
+        thumbnailUrl: 'https://i.ytimg.com/vi/5LxGgK53boI/hqdefault.jpg',
+      },
+    ],
+  );
+});

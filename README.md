@@ -255,11 +255,11 @@ Built from the site's forms and tested on the mock site only (they're public or 
 
 ## Related projects
 
-| Repo                                                                        | What it is                                                                                                        |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [scubatalk-app](https://github.com/majani-plus/scubatalk-app)               | The ScubaTalk iOS and Android app (Expo), on [Google Play](https://play.google.com/store/apps/details?id=app.scubatalk). Its first user; it installs this SDK from npm.                          |
-| [scubatalk-push-relay](https://github.com/majani-plus/scubatalk-push-relay) | A Cloudflare Worker that forwards ScubaBoard's encrypted Web Push to APNs and FCM ([docs/push.md](docs/push.md)). |
-| [scubatalk-web](https://github.com/majani-plus/scubatalk-web)               | The website, [scubatalk.app](https://scubatalk.app). It also publishes these guides and the API reference at [scubatalk.app/sdk](https://scubatalk.app/sdk).                   |
+| Repo                                                                        | What it is                                                                                                                                                              |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [scubatalk-app](https://github.com/majani-plus/scubatalk-app)               | The ScubaTalk iOS and Android app (Expo), on [Google Play](https://play.google.com/store/apps/details?id=app.scubatalk). Its first user; it installs this SDK from npm. |
+| [scubatalk-push-relay](https://github.com/majani-plus/scubatalk-push-relay) | A Cloudflare Worker that forwards ScubaBoard's encrypted Web Push to APNs and FCM ([docs/push.md](docs/push.md)).                                                       |
+| [scubatalk-web](https://github.com/majani-plus/scubatalk-web)               | The website, [scubatalk.app](https://scubatalk.app). It also publishes these guides and the API reference at [scubatalk.app/sdk](https://scubatalk.app/sdk).            |
 
 ## Contributing
 
