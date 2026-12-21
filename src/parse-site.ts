@@ -308,6 +308,9 @@ export function parseResourceList(html: string): Paged<ResourceSummary> {
       ...(ratingTitle && { rating: Number(ratingTitle.match(/[\d.]+/)?.[0]) }),
       ...(meta.Downloads && { downloads: num(text(meta.Downloads)) }),
       watched: !!el.querySelector('.structItem-status--watched'),
+      ...((el.classList.contains('is-moderated') || el.querySelector('.structItem-status--moderated')) && {
+        moderated: true as const,
+      }),
     };
   });
   return { items: items.filter((r) => r.id), ...parsePagination(root) };
@@ -363,6 +366,7 @@ export function parseResource(html: string): Resource {
     tabs,
     canEdit: ownLink('edit'),
     ...(ownLink('post-update') && { canPostUpdate: true }),
+    ...(root.querySelector('.blockStatus-message--moderated') && { moderated: true as const }),
   };
 }
 

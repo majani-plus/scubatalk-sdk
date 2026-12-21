@@ -739,6 +739,8 @@ export interface ResourceSummary {
   downloads?: number;
   /** You watch this resource. */
   watched: boolean;
+  /** Awaiting moderator approval: only its author and moderators can see it. Absent when public. */
+  moderated?: true;
 }
 
 /** A resource's overview page. */
@@ -792,6 +794,8 @@ export interface Resource {
   canEdit: boolean;
   /** You can post updates and new versions (`resources.postUpdate`). Absent when the page doesn't link this resource's `/post-update`. */
   canPostUpdate?: boolean;
+  /** Awaiting moderator approval ("Awaiting approval before being displayed publicly."). Absent when public. */
+  moderated?: true;
 }
 
 /** An update (announcement) on a resource's Updates tab. */
