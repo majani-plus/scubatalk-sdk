@@ -6,6 +6,12 @@ Versions before 0.5.0 were development milestones and weren't published.
 
 ## Unreleased
 
+## 0.10.2 (2026-12-21)
+
+### Patch Changes
+
+- c5f4870: Thread lists (forums, What's new, watched threads) include the last poster's avatar in `lastPost.user.avatarUrl`. It sits in its own cell on the site and was skipped.
+
 ## 0.10.1 (2026-12-21)
 
 ### Patch Changes
