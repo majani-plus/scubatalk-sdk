@@ -6,6 +6,12 @@ Versions before 0.5.0 were development milestones and weren't published.
 
 ## Unreleased
 
+## 0.10.1 (2026-12-21)
+
+### Patch Changes
+
+- f72f950: node-html-parser 9.0.22 (was 9.0.17).
+
 ## 0.10.0 (2026-12-21)
 
 ### Minor Changes
