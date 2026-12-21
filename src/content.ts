@@ -465,13 +465,37 @@ function imageOf(img: HTMLElement): Extract<Inline, { type: 'image' }> | undefin
   };
 }
 
+/**
+ * The attributes of an s9e embed's iframe that isn't there yet: until it scrolls into view, s9e keeps them in
+ * `data-s9e-mediaembed-iframe` as a JSON list of name, value pairs.
+ */
+function lazyIframe(el: HTMLElement): Record<string, string> {
+  const raw = (el.hasAttribute('data-s9e-mediaembed-iframe') ? el : el.querySelector('[data-s9e-mediaembed-iframe]'))?.getAttribute(
+    'data-s9e-mediaembed-iframe',
+  );
+  if (!raw) return {};
+  try {
+    const list: unknown = JSON.parse(raw);
+    const out: Record<string, string> = {};
+    if (Array.isArray(list)) for (let i = 0; i + 1 < list.length; i += 2) out[String(list[i])] = String(list[i + 1]);
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 function embedOf(el: HTMLElement): Block {
   const provider = el.getAttribute('data-s9e-mediaembed') ?? 'embed';
   const iframe = el.querySelector('iframe');
-  const src = iframe?.getAttribute('src') ?? el.querySelector('[data-s9e-mediaembed-src]')?.getAttribute('data-s9e-mediaembed-src') ?? '';
+  const lazy = iframe ? {} : lazyIframe(el);
+  const src =
+    iframe?.getAttribute('src') ?? el.querySelector('[data-s9e-mediaembed-src]')?.getAttribute('data-s9e-mediaembed-src') ?? lazy.src ?? '';
   const id = provider === 'youtube' ? src.match(/embed\/([\w-]{6,})/)?.[1] : undefined;
-  const thumb = safeUrl(iframe?.getAttribute('style')?.match(/url\(["']?([^)"']+)["']?\)/)?.[1]);
-  const url = provider === 'youtube' && id ? `https://www.youtube.com/watch?v=${id}` : safeUrl(src);
+  const style = iframe?.getAttribute('style') ?? lazy.style;
+  const thumb = safeUrl(style?.match(/url\(["']?([^)"']+)["']?\)/)?.[1]);
+  // A YouTube embed can start partway in (`?start=39`); the watch link keeps that as `t`.
+  const start = id ? Number(src.match(/[?&]start=(\d+)/)?.[1] ?? 0) : 0;
+  const url = provider === 'youtube' && id ? `https://www.youtube.com/watch?v=${id}${start ? `&t=${start}` : ''}` : safeUrl(src);
   if (!url) return { type: 'html', html: '' };
   return { type: 'embed', provider, url, ...(id && { id }), ...(thumb && { thumbnailUrl: thumb }) };
 }

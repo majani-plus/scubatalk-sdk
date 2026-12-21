@@ -325,11 +325,13 @@ function parseAttachments(el: HTMLElement): Attachment[] {
       const a = li.querySelector('a[href*="/attachments/"]');
       const href = a?.getAttribute('href');
       const thumb = li.querySelector('img')?.getAttribute('src');
+      const kind = li.querySelector('[data-type]')?.getAttribute('data-type') as Attachment['type'] | null | undefined;
       return {
         id: routeId(href),
-        name: text(li.querySelector('.attachment-name')) || a?.getAttribute('title') || '',
+        name: text(li.querySelector('.attachment-name, .file-name')) || a?.getAttribute('title') || '',
         url: absUrl(href),
         ...(thumb && { thumbnailUrl: absUrl(thumb) }),
+        ...((kind === 'image' || kind === 'video' || kind === 'audio') && { type: kind }),
       };
     })
     .filter((a) => a.id);

@@ -182,3 +182,13 @@ test('one-column layout tables become ordinary blocks; real tables stay tables',
   const data = parseContent('<table><tr><th>Gas</th><th>MOD</th></tr><tr><td>EAN32</td><td>34 m</td></tr></table>');
   assert.equal(data[0].type, 'table');
 });
+
+test('lazy s9e embeds: bad JSON or a non-http src gives no embed', () => {
+  const lazy = (json: string) =>
+    parseContent(`<span data-s9e-mediaembed="youtube"><span data-s9e-mediaembed-iframe='${json}'></span></span>`).filter(
+      (b) => b.type === 'embed',
+    );
+  assert.deepEqual(lazy('not json'), []);
+  assert.deepEqual(lazy('["src","javascript:alert(1)"]'), []);
+  assert.equal(lazy('["src","https://player.vimeo.com/video/1"]').length, 1);
+});

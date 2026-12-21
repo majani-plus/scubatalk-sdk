@@ -26,6 +26,8 @@ const pages: Record<string, () => Promise<string>> = {
   'guest-home.html': async () => (await guest.page('/')).text,
   'login.html': async () => (await guest.page('/login/')).text,
   'thread-page2.html': async () => (await guest.page('/threads/671670/page-2')).text,
+  // A post with an image in its Attachments list, and a YouTube embed in s9e's lazy form (no <iframe> yet).
+  'thread-media.html': async () => (await guest.page('/threads/672514/')).text,
   'forum-list.html': async () => (await db.page('/forums/')).text,
   'forum.html': async () => (await db.page('/forums/265/')).text,
   'thread.html': async () => (await db.page('/threads/672070/')).text,

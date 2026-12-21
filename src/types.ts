@@ -200,6 +200,8 @@ export interface Attachment {
   url: string;
   /** Absolute URL of the thumbnail image. Absent when the attachment shows no image. */
   thumbnailUrl?: string;
+  /** What the file is, when the site says it's a picture, video or sound. Absent for other files. */
+  type?: 'image' | 'video' | 'audio';
 }
 
 /** A post in a thread. */
