@@ -6,6 +6,12 @@ Versions before 0.5.0 were development milestones and weren't published.
 
 ## Unreleased
 
+## 0.11.0 (2026-12-21)
+
+### Minor Changes
+
+- 3900676: Resources awaiting moderator approval: `moderated: true` on `ResourceSummary` (list rows marked `is-moderated` or with the "Awaiting approval" status icon) and on `Resource` (the page's "Awaiting approval before being displayed publicly." notice).
+
 ## 0.10.2 (2026-12-21)
 
 ### Patch Changes
