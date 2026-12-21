@@ -69,7 +69,7 @@
     "version": "changeset version && node scripts/version.ts"
   },
   "dependencies": {
-    "node-html-parser": "9.0.17"
+    "node-html-parser": "9.0.22"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
