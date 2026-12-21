@@ -185,6 +185,11 @@ test("what's new and watched threads", () => {
   const w = p.parseThreadList(fx('whats-new-posts.html'));
   assert.equal(w.items.length, 20);
   assert.ok(w.totalPages > 1);
+  // The last poster's avatar sits in its own cell after the "latest" one (feedback #105).
+  const last = w.items.find((t) => t.id === 669843)!.lastPost!.user!;
+  assert.equal(last.id, 1074);
+  assert.equal(last.avatarUrl, 'https://scubaboard.com/community/data/avatars/s/1/1074.jpg?1666426763');
+  assert.ok(w.items.filter((t) => t.lastPost?.user?.avatarUrl).length >= 10);
   assert.ok(p.parseThreadList(fx('watched-threads.html')).items.some((t) => t.id === 672070));
 });
 

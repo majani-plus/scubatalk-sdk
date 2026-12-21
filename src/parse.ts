@@ -237,6 +237,12 @@ export function parseForumList(html: string): Category[] {
   });
 }
 
+/** The last poster's avatar is in its own cell after the "latest" one (`--iconEnd`), not next to the name. */
+function lastPoster(user: UserRef | undefined, el: HTMLElement): UserRef | undefined {
+  const avatar = userRef(el.querySelector('.structItem-cell--iconEnd a[data-user-id]'));
+  return user && !user.avatarUrl && avatar?.id === user.id && avatar.avatarUrl ? { ...user, avatarUrl: avatar.avatarUrl } : user;
+}
+
 function parseThreadItem(el: HTMLElement): ThreadSummary {
   const cls = el.getAttribute('class') ?? '';
   const a = el.querySelector('.structItem-title a[data-tp-primary]') ?? el.querySelectorAll('.structItem-title a').at(-1);
@@ -256,7 +262,7 @@ function parseThreadItem(el: HTMLElement): ThreadSummary {
     startDate: time(el.querySelector('.structItem-startDate')),
     replies: num(meta.Replies),
     views: num(meta.Views),
-    ...(lastDate && { lastPost: { date: lastDate, user: userIn(latest) } }),
+    ...(lastDate && { lastPost: { date: lastDate, user: lastPoster(userIn(latest), el) } }),
     sticky: !!el.querySelector('.structItem-status--sticky'),
     locked: !!el.querySelector('.structItem-status--locked'),
     unread: /\bis-unread\b/.test(cls),
