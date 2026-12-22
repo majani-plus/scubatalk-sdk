@@ -882,9 +882,14 @@ export function createResources(db: ScubaTalk) {
       } = {},
     ): Promise<SearchPage> {
       const threadsOnly = !!(opts.threadId || opts.forumIds || opts.minReplies || opts.prefixIds?.length || opts.order === 'replies');
+      const action = keywords.trim()
+        ? `search for "${keywords}"`
+        : opts.users?.length
+          ? `search posts by ${opts.users.join(', ')}`
+          : 'search';
       const r = await db.request({
         operation: 'search.query',
-        action: `search for "${keywords}"`,
+        action,
         path: '/search/search',
         method: 'POST',
         idempotent: true,
@@ -909,7 +914,7 @@ export function createResources(db: ScubaTalk) {
         throw new ScubaTalkError({
           code: 'UNEXPECTED_RESPONSE',
           operation: 'search.query',
-          message: `Couldn't search for "${keywords}": the site returned no results page.`,
+          message: `Couldn't ${action}: the site returned no results page.`,
         });
       return search.page(r.redirect, 1, opts);
     },
