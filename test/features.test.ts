@@ -347,7 +347,10 @@ test('search.query: a member-only search names the member in errors, not empty q
   const { db } = make([
     ['POST', '/search/search', () => reply.json({ status: 'error', errors: ['You must be logged-in to do that.'] }, { status: 403 })],
   ]);
-  const e = await db.search.query('', { users: ['atestani'] }).then(() => assert.fail('should throw'), (x: Error) => x);
+  const e = await db.search.query('', { users: ['atestani'] }).then(
+    () => assert.fail('should throw'),
+    (x: Error) => x,
+  );
   assert.match(e.message, /^Couldn't search posts by atestani: /);
   assert.doesNotMatch(e.message, /""/);
 });
