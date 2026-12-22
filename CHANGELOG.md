@@ -6,6 +6,12 @@ Versions before 0.5.0 were development milestones and weren't published.
 
 ## Unreleased
 
+## 0.12.0 (2026-12-22)
+
+### Minor Changes
+
+- 5a1b242: `forums.markAllRead()`: mark every forum and thread read, like the site's "Mark forums read" (optionally only content before a date).
+
 ## 0.11.0 (2026-12-21)
 
 ### Minor Changes
