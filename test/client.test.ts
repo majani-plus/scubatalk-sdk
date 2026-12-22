@@ -348,3 +348,13 @@ test('accountStatus follows the notices on pages seen while logged in', async ()
   assert.equal(db.accountStatus.state, 'awaiting-approval');
   assert.deepEqual(seen, ['awaiting-approval']);
 });
+
+test('forums.markAllRead: posts the site-wide mark-read form, with the date when given', async () => {
+  const { site, db } = make([['POST', '/forums/-/mark-read', () => reply.json({ status: 'ok' })]]);
+  await db.forums.markAllRead();
+  await db.forums.markAllRead({ before: new Date(1797900000_500) });
+  const [all, before] = await Promise.all(site.calls('POST', '/forums/-/mark-read').map((r) => r.clone().formData()));
+  assert.equal(all.has('_xfToken'), true);
+  assert.equal(all.has('date'), false);
+  assert.equal(before.get('date'), '1797900000');
+});

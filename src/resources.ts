@@ -408,6 +408,21 @@ export function createResources(db: ScubaTalk) {
       });
     },
     /**
+     * Mark every forum and thread read, like the site's "Mark forums read". `before`: only content posted before
+     * this time (the site's `date`; default now). Safe to repeat, so it's retried like a read.
+     */
+    async markAllRead(o?: WriteOptions & { before?: Date }) {
+      await db.request({
+        operation: 'forums.markAllRead',
+        action: 'mark all forums read',
+        path: '/forums/-/mark-read',
+        method: 'POST',
+        idempotent: true,
+        fields: { date: o?.before ? Math.floor(o.before.getTime() / 1000) : undefined },
+        ...call(o),
+      });
+    },
+    /**
      * Watch a forum. `notify`: alerts/emails for new threads (default), new messages (where the site offers it;
      * ScubaBoard only offers threads), or `'none'` to just list it on the watched page. `alerts` defaults to true,
      * `email` to false. Safe to repeat: it sets the watch, it doesn't toggle.
