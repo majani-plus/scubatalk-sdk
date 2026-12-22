@@ -6,6 +6,12 @@ Versions before 0.5.0 were development milestones and weren't published.
 
 ## Unreleased
 
+## 0.12.1 (2026-12-22)
+
+### Patch Changes
+
+- 01fd229: `search.query`: errors for a member-only search (no keywords) now say "Couldn't search posts by NAME" instead of `Couldn't search for ""`.
+
 ## 0.12.0 (2026-12-22)
 
 ### Minor Changes
