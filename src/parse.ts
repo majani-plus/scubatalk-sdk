@@ -424,12 +424,18 @@ export function parseReactionTypes(html: string): ReactionType[] {
     .filter((r) => r.id);
 }
 
-function parsePost(el: HTMLElement): Post {
-  const id = Number(el.getAttribute('data-content')?.replace('post-', ''));
+/** Who reacted under a post or direct message, and your own reaction. */
+function reactionsOf(el: HTMLElement) {
   const reactions: Reaction[] = el.querySelectorAll('.reactionSummary .reaction').map((r) => ({
     id: Number(r.getAttribute('data-reaction-id')),
     title: r.querySelector('img')?.getAttribute('title') ?? '',
   }));
+  const reactionsText = text(el.querySelector('.reactionsBar-link'));
+  return { reactions, ...(reactionsText && { reactionsText }), ...myReaction(el) };
+}
+
+function parsePost(el: HTMLElement): Post {
+  const id = Number(el.getAttribute('data-content')?.replace('post-', ''));
   const article = /\bmessage--article\b/.test(el.getAttribute('class') ?? '');
   const position =
     el
@@ -437,22 +443,19 @@ function parsePost(el: HTMLElement): Post {
       .map((a) => text(a).match(/^#(\d+)$/)?.[1])
       .find(Boolean) ?? (article ? '1' : undefined);
   const lastEdit = time(el.querySelector('.message-lastEdit'));
-  const reactionsText = text(el.querySelector('.reactionsBar-link'));
   return {
     id,
     ...(position && { position: Number(position) }),
     author: parseAuthor(el.querySelector('.message-user') ?? el.querySelector('.message-articleUserInfo')),
     date: time(el.querySelector('.message-attribution-main')) ?? 0,
     html: el.querySelector('.message-body .bbWrapper')?.innerHTML.trim() ?? '',
-    reactions,
-    ...(reactionsText && { reactionsText }),
+    ...reactionsOf(el),
     attachments: parseAttachments(el),
     ...(lastEdit && { lastEdit }),
     unread: /\bis-unread\b/.test(el.getAttribute('class') ?? ''),
     bookmarked: !!el.querySelector('.bookmarkLink.is-bookmarked'),
     canEdit: !!el.querySelector('a.actionBar-action--edit'),
     canDelete: !!el.querySelector('a.actionBar-action--delete'),
-    ...myReaction(el),
     ...votes(el),
     isSolution: /message--solution/.test(el.getAttribute('class') ?? '') || !!el.querySelector('.solutionIcon.is-solution'),
     canMarkSolution: !!el.querySelector('a.js-solutionControl'),
@@ -692,6 +695,8 @@ export function parseConversation(html: string): Conversation {
     author: parseAuthor(el.querySelector('.message-user')),
     date: time(el.querySelector('.message-attribution-main') ?? el.querySelector('.message-attribution')) ?? 0,
     html: el.querySelector('.bbWrapper')?.innerHTML.trim() ?? '',
+    ...reactionsOf(el),
+    canReact: !!el.querySelector('a.actionBar-action--reaction'),
   }));
   return {
     id: routeId(canonical),

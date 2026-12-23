@@ -45,6 +45,8 @@ convo.totalPages;
 convo.canReply;
 convo.canInvite; // you can add members
 convo.canEdit; // you can change the title and options
+const newest = await db.messages.latest(4321); // the last page
+const linked = await db.messages.find(987654); // the page with one message, from an alert or search result
 ```
 
 Message bodies are rendered HTML, like posts. Use `parseContent(message.html)` to render them natively (see [Reading](./reading.md#post-content)).
@@ -54,6 +56,8 @@ Message bodies are rendered HTML, like posts. Use `parseContent(message.html)` t
 ```ts
 await db.messages.reply(4321, '<p>Sounds good, see you at the dock at 8.</p>');
 ```
+
+React to someone else's message with `db.messages.react(messageId, reactionId)` when its `canReact` is true. It toggles: the same id again removes your reaction. Messages carry `reactions`, `reactionsText` and `myReactionId`, as posts do.
 
 `reply` returns nothing. It's a [verified write](./writing.md#write-verification): if the outcome is unclear, the SDK looks for your message in the conversation before sending it again. Options are the same as for thread replies: `attachmentHash`, `verify`, `signal`, `timeout`.
 

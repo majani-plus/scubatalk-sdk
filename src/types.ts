@@ -487,6 +487,14 @@ export interface ConversationMessage {
   date: Timestamp;
   /** Message body HTML (`.bbWrapper`) as the site sent it. Not sanitized. */
   html: string;
+  /** Reaction types given to the message (which kinds, not how many). Empty when nobody reacted. */
+  reactions: Reaction[];
+  /** Who reacted, e.g. "You and divebuddy". Absent when nobody reacted. */
+  reactionsText?: string;
+  /** Reaction the logged-in user gave, if any. */
+  myReactionId?: number;
+  /** You can react to it (`messages.react`): not your own messages. */
+  canReact: boolean;
 }
 
 /** A direct-message conversation page: one page of messages plus its details. */
