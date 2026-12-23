@@ -899,3 +899,17 @@ export interface ResourceReview {
   /** Plain text; line breaks kept. */
   message: string;
 }
+
+/** A ScubaBoard membership you can buy, from /account/upgrades. */
+export interface AccountUpgrade {
+  /** Upgrade id, for `account.upgrades.checkout`. */
+  id: number;
+  /** Name, e.g. "ScubaBoard Supporter". */
+  title: string;
+  /** Price as the site shows it, e.g. "$39.95 for 1 year". */
+  price: string;
+  /** The site's one-line description. Absent when there is none. */
+  description?: string;
+  /** The payment method the site's Purchase button uses. */
+  paymentProfileId: number;
+}

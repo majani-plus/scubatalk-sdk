@@ -2,6 +2,7 @@
 import type { HTMLElement } from 'node-html-parser';
 import { absUrl, adsOf, dom, num, parsePagination, routeId } from './parse.ts';
 import type {
+  AccountUpgrade,
   ActivityItem,
   Ad,
   Bookmark,
@@ -209,6 +210,24 @@ const mediaType = (el: HTMLElement): MediaSummary['type'] => {
 };
 
 /** Media index, category, album, member media, and album lists (`.itemList-item`). */
+/** The memberships on /account/upgrades that can be bought. */
+export function parseUpgrades(html: string): AccountUpgrade[] {
+  return dom(html)
+    .querySelectorAll('form[action*="purchase/user_upgrade"]')
+    .flatMap((form) => {
+      const row = form.closest('.formRow');
+      const id = Number(form.getAttribute('action')?.match(/user_upgrade_id=(\d+)/)?.[1]);
+      const pay = form.querySelector('[name="payment_profile_id"]');
+      const paymentProfileId = Number(pay?.getAttribute('value') ?? pay?.querySelector('option')?.getAttribute('value'));
+      const title = text(row?.querySelector('.formRow-label'));
+      if (!id || !paymentProfileId || !title) return [];
+      const about = row?.querySelector('.formRow-explain');
+      for (const a of about?.querySelectorAll('a') ?? []) a.remove();
+      const description = text(about);
+      return [{ id, title, price: text(row?.querySelector('.formRow-hint')), ...(description && { description }), paymentProfileId }];
+    });
+}
+
 export function parseMediaList(html: string): Paged<MediaSummary> & { ads?: Ad[] } {
   const root = dom(html);
   const items = root.querySelectorAll('.itemList-item').map((el) => {

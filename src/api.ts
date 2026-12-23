@@ -19,6 +19,7 @@ import {
   parseResource,
   parseResourceList,
   parseResourceUpdates,
+  parseUpgrades,
 } from './parse-site.ts';
 import {
   asFile,
@@ -34,6 +35,7 @@ import {
   route,
 } from './resources.ts';
 import type {
+  AccountUpgrade,
   ActivityItem,
   Ad,
   Bookmark,
@@ -158,6 +160,8 @@ export function createForms(db: ScubaTalk) {
 
 /** Your profile settings from /account/account-details, as `account.profile.get()` returns them. */
 export interface ProfileSettings {
+  /** The title under your name. Only there when the site lets you choose one (a supporting member benefit). */
+  customTitle?: string;
   /** Location shown on your profile (`''` when unset). */
   location: string;
   /** Website URL shown on your profile (`''` when unset). */
@@ -216,6 +220,11 @@ export interface PreferenceSettings {
       label: string;
     }[];
   };
+  /**
+   * "Block Ads for Supporting Members": hides most of ScubaBoard's ads for members who support it, and does nothing for
+   * others. Absent when the site doesn't offer it.
+   */
+  blockAds?: boolean;
   /** Checkbox preferences by key, e.g. { email_on_conversation: true, content_show_signature: true, visible: true }. */
   options: Record<string, boolean>;
   /** Per alert type: show as alert, send as push. Keys like "post_quote", "post_reaction", "user_following". */
@@ -291,6 +300,7 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
         what: 'profile settings',
       });
       return {
+        ...(value(m, 'user[custom_title]') !== undefined && { customTitle: str(m, 'user[custom_title]') }),
         location: str(m, 'profile[location]'),
         website: str(m, 'profile[website]'),
         aboutHtml: str(m, 'about_html'),
@@ -305,10 +315,17 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
      * site does (idempotent, so retried like a read), then reloads it and throws `UNEXPECTED_RESPONSE` if a change didn't stick.
      */
     async update(
-      patch: { location?: string; website?: string; aboutHtml?: string; customFields?: Record<string, string | string[]> },
+      patch: {
+        customTitle?: string;
+        location?: string;
+        website?: string;
+        aboutHtml?: string;
+        customFields?: Record<string, string | string[]>;
+      },
       o?: WriteOptions,
     ) {
       const changes: FormChanges = {
+        'user[custom_title]': patch.customTitle,
         'profile[location]': patch.location,
         'profile[website]': patch.website,
         about_html: patch.aboutHtml,
@@ -327,10 +344,12 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
   };
 
   const prefsPath = '/account/preferences';
+  const BLOCK_ADS = 'custom_fields[Block_Ads][]';
   const preferences = {
     /** Read your preferences (style, language, time zone, options, per-type alert and push settings) from /account/preferences. */
     async get(o?: CallOptions): Promise<PreferenceSettings> {
       const m = await forms.load(prefsPath, { ...o, action: '/preferences', operation: 'account.preferences.get', what: 'preferences' });
+      const block = m.fields.find((f) => f.name === BLOCK_ADS);
       const options: Record<string, boolean> = {};
       const alerts: PreferenceSettings['alerts'] = {};
       for (const f of m.fields) {
@@ -350,6 +369,7 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
           languages: choices(m, 'user[language_id]'),
           timezones: choices(m, 'user[timezone]'),
         },
+        ...(block && { blockAds: bool(block.value) }),
         options,
         alerts,
       };
@@ -364,6 +384,7 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
         styleId?: string;
         languageId?: string;
         timezone?: string;
+        blockAds?: boolean;
         options?: Record<string, boolean>;
         alerts?: Record<string, { alert?: boolean; push?: boolean }>;
       },
@@ -374,6 +395,7 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
       if (patch.styleId !== undefined) changes['user[style_id]'] = patch.styleId;
       if (patch.languageId !== undefined) changes['user[language_id]'] = patch.languageId;
       if (patch.timezone !== undefined) changes['user[timezone]'] = patch.timezone;
+      if (patch.blockAds !== undefined) changes[BLOCK_ADS] = patch.blockAds ? ['true'] : [];
       for (const [k, v] of Object.entries(patch.options ?? {})) {
         const name = [`option[${k}]`, `user[${k}]`, k].find((n) => m.fields.some((f) => f.name === n));
         if (!name)
@@ -390,6 +412,28 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
       }
       await forms.save(prefsPath, changes, { ...o, action: '/preferences', operation: 'account.preferences.update', what: 'preferences' });
       return preferences.get(o);
+    },
+  };
+
+  const upgrades = {
+    /** The memberships ScubaBoard sells, with prices. Empty when none is on offer to you. */
+    async list(o?: CallOptions): Promise<AccountUpgrade[]> {
+      const r = await db.page('/account/upgrades', { operation: 'account.upgrades.list', ...o });
+      return parseUpgrades(r.text);
+    },
+    /**
+     * Start buying a membership, like the site's Purchase button, and return the payment page to open in a browser.
+     * Nothing is paid until the person pays there. `undefined` when the site answers another way: open
+     * /account/upgrades instead. Don't open the link in a web view that shares your cookies.
+     */
+    async checkout(upgrade: Pick<AccountUpgrade, 'id' | 'paymentProfileId'>, o?: WriteOptions): Promise<string | undefined> {
+      const r = await db.ajax(`/purchase/user_upgrade/?user_upgrade_id=${int(upgrade.id, 'upgrade')}`, {
+        operation: 'account.upgrades.checkout',
+        method: 'POST',
+        fields: { payment_profile_id: int(upgrade.paymentProfileId, 'payment profile') },
+        ...call(o),
+      });
+      return typeof r.redirect === 'string' && r.redirect.startsWith('https://') ? r.redirect : undefined;
     },
   };
 
@@ -628,6 +672,8 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
     profile,
     /** Preferences: style, language, time zone, checkbox options, and per-type alert and push settings. */
     preferences,
+    /** ScubaBoard's paid memberships. */
+    upgrades,
     /** Privacy: online status, activity, birthday, and who may view your profile, message you and so on. */
     privacy,
     /** Your signature, shown under your posts. */
