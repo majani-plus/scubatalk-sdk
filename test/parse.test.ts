@@ -246,3 +246,30 @@ test('thread-media: Attachments list (name, image type) and a lazy s9e YouTube e
     ],
   );
 });
+
+test('ads: image banners in page order, with ids and counting flags; Google and HTML ads left out', () => {
+  const t = p.parseThread(fx('thread.html'));
+  assert.deepEqual(
+    t.ads?.map((a) => [a.id, a.position, a.width, a.height, a.countsViews, a.countsClicks]),
+    [
+      [43, 'container_header', undefined, undefined, false, true],
+      [31, 'thread_view_below_messages', undefined, undefined, true, true],
+      [undefined, 'container_sidebar_above', 160, 600, false, false],
+      [25, 'container_sidebar_below', undefined, undefined, false, true],
+      [47, 'container_sidebar_below', 160, 600, false, true],
+    ],
+  );
+  assert.equal(t.ads?.[0].imageUrl, 'https://scubaboard.com/community/data/siropu/am/user/165c63df3f15e7.jpg');
+  assert.equal(new URL(t.ads![0].url).searchParams.get('utm_content'), '728x90');
+  assert.equal(p.parseForum(fx('forum.html')).ads?.length, 4);
+  assert.equal(p.parseThreadList(fx('whats-new-posts.html')).ads?.length, 4);
+  assert.equal(p.parseAds(fx('guest-home.html')).length, 7);
+});
+
+test('ads: none on the page, and unsafe links or images are dropped', () => {
+  const unit = (href: string, src: string) =>
+    `<div class="samBannerUnit" data-position="x"><div class="samItem" data-id="9"><a href="${href}"><img src="${src}"></a></div></div>`;
+  assert.equal('ads' in p.parseThreadList('<div></div>'), false);
+  assert.deepEqual(p.parseAds(unit('javascript:alert(1)', '/a.jpg') + unit('https://a.example/', 'data:image/png;base64,x')), []);
+  assert.equal(p.parseAds(unit('https://a.example/', '/community/a.jpg'))[0].imageUrl, 'https://scubaboard.com/community/a.jpg');
+});

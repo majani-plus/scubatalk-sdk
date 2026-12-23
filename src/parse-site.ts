@@ -1,8 +1,9 @@
 // Parsers for member lists, reactions, bookmarks, activity, the media gallery (XFMG) and resources (XFRM).
 import type { HTMLElement } from 'node-html-parser';
-import { absUrl, dom, num, parsePagination, routeId } from './parse.ts';
+import { absUrl, adsOf, dom, num, parsePagination, routeId } from './parse.ts';
 import type {
   ActivityItem,
+  Ad,
   Bookmark,
   MediaComment,
   MediaItem,
@@ -208,7 +209,7 @@ const mediaType = (el: HTMLElement): MediaSummary['type'] => {
 };
 
 /** Media index, category, album, member media, and album lists (`.itemList-item`). */
-export function parseMediaList(html: string): Paged<MediaSummary> {
+export function parseMediaList(html: string): Paged<MediaSummary> & { ads?: Ad[] } {
   const root = dom(html);
   const items = root.querySelectorAll('.itemList-item').map((el) => {
     const a = el.querySelector('.itemInfoRow-title a') ?? el.querySelector('a[href*="/media/"]');
@@ -226,7 +227,7 @@ export function parseMediaList(html: string): Paged<MediaSummary> {
       date: time(el),
     } as MediaSummary;
   });
-  return { items: items.filter((m) => m.id), ...parsePagination(root) };
+  return { items: items.filter((m) => m.id), ...adsOf(root), ...parsePagination(root) };
 }
 
 /** `/media/{slug}.{id}/` */

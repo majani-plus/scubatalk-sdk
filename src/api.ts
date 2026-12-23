@@ -35,6 +35,7 @@ import {
 } from './resources.ts';
 import type {
   ActivityItem,
+  Ad,
   Bookmark,
   MediaItem,
   MediaSummary,
@@ -1587,6 +1588,8 @@ export function createAdditions(db: ScubaTalk, forms: ReturnType<typeof createFo
       /** Posts in threads with unread content. */
       async unreadPosts(opts: CallOptions & { page?: number; url?: string } = {}): Promise<
         Paged<ThreadSummary> & {
+          /** Image ads on the page. Absent when there are none. */
+          ads?: Ad[];
           /** The snapshot's path (`/whats-new/posts/{id}/`); pass it back as `url` to page through the same results. */
           url: string;
         }
@@ -1621,6 +1624,8 @@ export function createAdditions(db: ScubaTalk, forms: ReturnType<typeof createFo
       /** "What's new" media. Pass the returned `url` back to page through the same snapshot; a `url` that isn't one throws `CONFIG`. */
       async newMedia(opts: CallOptions & { page?: number; url?: string } = {}): Promise<
         Paged<MediaSummary> & {
+          /** Image ads on the page. Absent when there are none. */
+          ads?: Ad[];
           /** The snapshot's path (`/whats-new/media/{id}/`); pass it back as `url` to page through the same results. */
           url: string;
         }

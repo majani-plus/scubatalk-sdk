@@ -24,6 +24,29 @@ export interface Paged<T> {
 }
 
 /**
+ * An image ad ScubaBoard put on a page (the Siropu Ads Manager add-on). The site picks the ads for the page and the
+ * member, and leaves them out for members who don't get ads.
+ */
+export interface Ad {
+  /** The site's ad id. Absent when the site doesn't count this ad. */
+  id?: number;
+  /** The slot it was in, e.g. `container_header` (above the page) or `container_sidebar_below`. */
+  position: string;
+  /** Absolute image URL. */
+  imageUrl: string;
+  /** Where a tap goes: an `http(s)` URL. */
+  url: string;
+  /** Width in pixels, when the page gives the size. */
+  width?: number;
+  /** Height in pixels, when the page gives the size. */
+  height?: number;
+  /** The site asks the page to report when this ad is seen. The SDK doesn't report it. */
+  countsViews: boolean;
+  /** The site asks the page to report when this ad is clicked. The SDK doesn't report it. */
+  countsClicks: boolean;
+}
+
+/**
  * The logged-in account's standing, from the notices the site shows on every page.
  * `valid`: no account-state notice (also reported when not logged in).
  * `awaiting-approval`: registered but not yet approved by an administrator (can read, can't post).
@@ -172,6 +195,8 @@ export interface ForumPage extends Paged<ThreadSummary> {
   subforums: ForumNode[];
   /** You can start a thread here (the "Post thread" link is shown). */
   canPostThread: boolean;
+  /** Image ads on the page, in page order. Absent when there are none. */
+  ads?: Ad[];
 }
 
 /** The author box next to a post or direct message. */
@@ -325,6 +350,8 @@ export interface Thread extends Paged<Post> {
    * none (some thread types and guest pages leave the block out).
    */
   similar?: ThreadSummary[];
+  /** Image ads on the page, in page order. Absent when there are none. */
+  ads?: Ad[];
 }
 
 /** `threads.newPosts`: posts added to a thread after a given time. */

@@ -5,6 +5,7 @@ import { ScubaTalkError } from './errors.ts';
 import { absUrl, dom, parseNewPostsMore, routeId } from './parse.ts';
 import { parseSearchForm } from './parse-site.ts';
 import type {
+  Ad,
   Category,
   Conversation,
   ConversationSummary,
@@ -711,7 +712,7 @@ export function createResources(db: ScubaTalk) {
       });
     },
     /** The logged-in member's watched threads, one page at a time (`page`, default 1). */
-    async watched(opts: CallOptions & { page?: number } = {}): Promise<Paged<ThreadSummary>> {
+    async watched(opts: CallOptions & { page?: number } = {}): Promise<Paged<ThreadSummary> & { ads?: Ad[] }> {
       return p().threadList(
         html(
           await db.request({
@@ -949,6 +950,8 @@ export function createResources(db: ScubaTalk) {
     /** "What's new" posts. Pass the returned `url` back to page through the same snapshot. */
     async newPosts(opts: CallOptions & { page?: number; url?: string } = {}): Promise<
       Paged<ThreadSummary> & {
+        /** Image ads on the page. Absent when there are none. */
+        ads?: Ad[];
         /** The snapshot's path: pass it back as `url` to load other pages of the same results. */
         url: string;
       }
