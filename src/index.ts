@@ -15,6 +15,7 @@ export {
 } from './chat.ts';
 export {
   type AccountApi,
+  type AdsApi,
   type AlertsApi,
   type AttachmentsApi,
   type AuthApi,

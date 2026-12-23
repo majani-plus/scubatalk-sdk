@@ -4,7 +4,6 @@ import { absUrl, adsOf, dom, num, parsePagination, routeId } from './parse.ts';
 import type {
   AccountUpgrade,
   ActivityItem,
-  Ad,
   Bookmark,
   MediaComment,
   MediaItem,
@@ -20,6 +19,7 @@ import type {
   SearchForm,
   Timestamp,
   UserRef,
+  WithAds,
 } from './types.ts';
 
 const clean = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -209,7 +209,6 @@ const mediaType = (el: HTMLElement): MediaSummary['type'] => {
   return t === 'image' || t === 'video' || t === 'audio' || t === 'embed' || t === 'album' ? t : 'other';
 };
 
-/** Media index, category, album, member media, and album lists (`.itemList-item`). */
 /** The memberships on /account/upgrades that can be bought. */
 export function parseUpgrades(html: string): AccountUpgrade[] {
   return dom(html)
@@ -228,7 +227,8 @@ export function parseUpgrades(html: string): AccountUpgrade[] {
     });
 }
 
-export function parseMediaList(html: string): Paged<MediaSummary> & { ads?: Ad[] } {
+/** Media index, category, album, member media, and album lists (`.itemList-item`). */
+export function parseMediaList(html: string): Paged<MediaSummary> & WithAds {
   const root = dom(html);
   const items = root.querySelectorAll('.itemList-item').map((el) => {
     const a = el.querySelector('.itemInfoRow-title a') ?? el.querySelector('a[href*="/media/"]');

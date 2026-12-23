@@ -305,6 +305,33 @@ const updates = await db.resources.updates(321); // announcements, newest first
 
 `resources.download(id)` returns `{ url, external }`: the file URL, or the external site to open in a browser. It isn't a pure read: it registers a download with the site, which the site requires before a member can review the resource. The client never follows the link off-site itself.
 
+## ScubaBoard's ads
+
+The ads on ScubaBoard come from the businesses that help keep the forum running. Forum, thread, feed, media and member pages return the image ads they carry as `ads`, so an app can show them as the website does:
+
+```ts
+const forum = await db.forums.get(43);
+for (const ad of forum.ads ?? []) show(ad.imageUrl, ad.url); // also position, width, height
+```
+
+Some ads count views and clicks for the advertiser. Report only what a person really saw or tapped, once each:
+
+```ts
+if (ad.countsViews) await db.ads.trackView(ad);
+if (ad.countsClicks) await db.ads.trackClick(ad, `${db.baseUrl}/forums/43/`); // the page it was on
+```
+
+`ads` is absent when a page has none, for example for supporting members who turned ads off. Google ads aren't included: they only work in a browser.
+
+## Member badges
+
+Post authors and member profiles have `badges`, the labels ScubaBoard shows under a name:
+
+```ts
+const member = await db.members.get(id);
+member.badges; // ['ScubaBoard Supporter'], or undefined
+```
+
 ## Parsing HTML yourself
 
 Every parser is exported, for HTML you fetched or cached yourself. They're pure functions from HTML to the same types the client returns:

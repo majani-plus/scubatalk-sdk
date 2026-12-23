@@ -24,6 +24,7 @@ import type {
   ThreadSummary,
   UserRef,
   Visitor,
+  WithAds,
 } from './types.ts';
 
 /** A numeric id, or a site URL/path for the item. */
@@ -712,7 +713,7 @@ export function createResources(db: ScubaTalk) {
       });
     },
     /** The logged-in member's watched threads, one page at a time (`page`, default 1). */
-    async watched(opts: CallOptions & { page?: number } = {}): Promise<Paged<ThreadSummary> & { ads?: Ad[] }> {
+    async watched(opts: CallOptions & { page?: number } = {}): Promise<Paged<ThreadSummary> & WithAds> {
       return p().threadList(
         html(
           await db.request({

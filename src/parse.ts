@@ -27,6 +27,7 @@ import type {
   ThreadSummary,
   Timestamp,
   UserRef,
+  WithAds,
 } from './types.ts';
 
 /** The site's origin. Relative links in parsed pages resolve against `${ORIGIN}/community/`. */
@@ -304,7 +305,7 @@ const adsIn = (root: HTMLElement): Ad[] =>
   });
 
 /** `{ ads }` for a page result, or nothing when the page has none. */
-export const adsOf = (root: HTMLElement): { ads?: Ad[] } => {
+export const adsOf = (root: HTMLElement): WithAds => {
   const ads = adsIn(root);
   return ads.length ? { ads } : {};
 };

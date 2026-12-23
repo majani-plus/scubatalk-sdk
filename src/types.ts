@@ -913,3 +913,9 @@ export interface AccountUpgrade {
   /** The payment method the site's Purchase button uses. */
   paymentProfileId: number;
 }
+
+/** A page result that can carry ads. */
+export interface WithAds {
+  /** Image ads on the page, in page order. Absent when there are none. */
+  ads?: Ad[];
+}
