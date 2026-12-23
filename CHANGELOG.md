@@ -6,6 +6,18 @@ Versions before 0.5.0 were development milestones and weren't published.
 
 ## Unreleased
 
+## 0.13.0 (2026-12-23)
+
+### Minor Changes
+
+- c48188c: Pages now carry ScubaBoard's image ads: `ads` on `threads.get`, `threads.unread`, `threads.latest`, `threads.watched`, `posts.get`, `forums.get`, `members.get`, `feeds.newPosts`, `feeds.unreadPosts` and `feeds.newMedia`, and `parseAds(html)` for any other page. Google and HTML ads are left out. `ads.trackView` and `ads.trackClick` count them as the site's script does.
+
+  Post authors and member profiles have `badges`: the site's labels, such as "ScubaBoard Supporter".
+
+  `account.upgrades.list` reads ScubaBoard's paid memberships with prices, and `account.upgrades.checkout` returns the payment page. For supporting members: `preferences.blockAds`, and `profile.customTitle`.
+
+  `forums.index` is `forums.list` with the page's ads. `ads.home` reads the home page's, the only place with ScubaBoard's own event banners.
+
 ## 0.12.1 (2026-12-22)
 
 ### Patch Changes
