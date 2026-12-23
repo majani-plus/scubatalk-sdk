@@ -1076,6 +1076,18 @@ export function createResources(db: ScubaTalk) {
     },
   };
 
+  const conversationPage = async (path: string, operation: string, action: string, o?: CallOptions): Promise<Conversation> => {
+    const r = await db.request({ operation, action, path, ...call(o) });
+    const c = p().conversation(r.text);
+    db._rememberReactionTypes(r.text);
+    db._check(operation, 'conversation', [
+      [c.id > 0, 'id', 'no og:url'],
+      [c.items.length > 0, 'items', 'no article.message--conversationMessage'],
+    ]);
+    return c;
+  };
+  const messageRoute = (id: number) => `/direct-messages/replies/${int(id, 'message')}/`;
+
   const messages = {
     /** The direct message inbox, one page at a time (`page`, default 1). `starred` or `unread` filter it (`starred` wins). */
     async list(opts: CallOptions & { page?: number; starred?: boolean; unread?: boolean } = {}): Promise<Paged<ConversationSummary>> {
@@ -1092,22 +1104,41 @@ export function createResources(db: ScubaTalk) {
       );
     },
     /** One conversation with a page of its messages (`page`, default 1), by id or URL. */
-    async get(id: Id, opts: CallOptions & { page?: number } = {}): Promise<Conversation> {
-      const c = p().conversation(
-        html(
-          await db.request({
-            operation: 'messages.get',
-            action: `load conversation ${id}`,
-            path: paged(route(db, 'direct-messages', id), opts.page),
-            ...call(opts),
-          }),
-        ),
-      );
-      db._check('messages.get', 'conversation', [
-        [c.id > 0, 'id', 'no og:url'],
-        [c.items.length > 0, 'items', 'no article.message--conversationMessage'],
-      ]);
-      return c;
+    get: (id: Id, opts: CallOptions & { page?: number } = {}): Promise<Conversation> =>
+      conversationPage(paged(route(db, 'direct-messages', id), opts.page), 'messages.get', `load conversation ${id}`, opts),
+    /** A conversation's last page: its newest messages. */
+    latest: (id: Id, o?: CallOptions) =>
+      conversationPage(route(db, 'direct-messages', id, 'latest'), 'messages.latest', `load conversation ${id}`, o),
+    /** The conversation page with one message on it (alerts and search results link to messages); `focusMessageId` is the message. */
+    async find(messageId: number, o?: CallOptions) {
+      const c = await conversationPage(messageRoute(messageId), 'messages.find', `load message ${messageId}`, o);
+      return {
+        ...c,
+        /** The requested message: find it in `items` and scroll to it. */
+        focusMessageId: messageId,
+      };
+    },
+    /**
+     * Toggle a reaction on a message (1 = Like). Calling again with the same id removes it. A toggle with no check: an
+     * uncertain failure throws with `outcome: 'unknown'`; reload the conversation before trying again.
+     */
+    async react(
+      messageId: number,
+      reactionId = 1,
+      o?: WriteOptions,
+    ): Promise<{
+      /** Your reaction now, or null when it was removed. */
+      reactionId: number | null;
+    }> {
+      const r = await db.request({
+        operation: 'messages.react',
+        action: `react to message ${messageId}`,
+        path: `${messageRoute(messageId)}react?reaction_id=${int(reactionId, 'reaction')}`,
+        method: 'POST',
+        ...call(o),
+        parse: (x) => x.json!,
+      });
+      return { reactionId: (r.reactionId as number | undefined) ?? null };
     },
     /**
      * Reply in a conversation (editor HTML; `attachmentHash` from `messages.replyForm()` after uploading). Not

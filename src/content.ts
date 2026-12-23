@@ -69,6 +69,12 @@ export type LinkTarget =
       id: number;
     }
   | {
+      /** One direct message (`/direct-messages/replies/{id}/`), as alerts and search results link to. Load it with `messages.find`. */
+      type: 'message';
+      /** Message id. */
+      id: number;
+    }
+  | {
       /** Any other ScubaBoard page. */
       type: 'site';
       /** Absolute URL of the page. */
@@ -323,6 +329,8 @@ export function resolveLink(href: string): LinkTarget {
     const page = Number(p.match(/page-(\d+)/)?.[1] ?? 0);
     return { type: 'thread', id: thread, ...(postId && { postId }), ...(page && { page }) };
   }
+  const message = Number(p.match(/^\/(?:direct-messages|conversations)\/(?:replies|messages)\/(\d+)(?:\/|$)/)?.[1] ?? 0);
+  if (message) return { type: 'message', id: message };
   for (const [kind, type] of [
     ['posts', 'post'],
     ['forums', 'forum'],
