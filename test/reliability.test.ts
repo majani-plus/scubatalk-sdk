@@ -120,6 +120,18 @@ test('Retry-After is honored; long flood waits fail fast', async () => {
   await assert.rejects(slow.db.page('/b/'), (e: unknown) => isScubaTalkError(e, 'RATE_LIMITED') && e.attempts === 1);
 });
 
+test('a flood wait longer than the time left is reported at once, as not sent, with the seconds to wait', async () => {
+  const wait = () => reply.xfError('You must wait at least 29 seconds before performing this action.');
+  const { db, site, sleeps } = make([['POST', '/direct-messages/9/add-reply', wait]], { timeout: 29_000 });
+  await assert.rejects(db.messages.reply(9, '<p>Hi</p>'), (e: unknown) => {
+    assert.ok(isScubaTalkError(e, 'RATE_LIMITED'));
+    assert.deepEqual([e.retryAfter, e.outcome, e.attempts], [29, 'not-sent', 1]);
+    return true;
+  });
+  assert.equal(site.calls('POST', /add-reply/).length, 1);
+  assert.deepEqual(sleeps, []);
+});
+
 test('gives up after the attempt budget with the attempt count in the message', async () => {
   const { site, db } = make([['GET', '/a/', () => reply.networkError()]], { retry: { attempts: 2 } });
   await assert.rejects(db.page('/a/'), (e: unknown) => {
