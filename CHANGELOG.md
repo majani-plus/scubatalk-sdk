@@ -6,6 +6,12 @@ Versions before 0.5.0 were development milestones and weren't published.
 
 ## Unreleased
 
+## 0.14.1 (2026-12-23)
+
+### Patch Changes
+
+- 172c6a5: When the site asks for a wait that outlasts the call's timeout, the call throws `RATE_LIMITED` with `retryAfter` and `outcome: 'not-sent'` at once. It used to wait, time out and say the write may have been saved. ScubaBoard allows one direct message every 30 seconds, so a second quick `messages.reply` hit this with the default timeout. To wait and send, pass a longer `timeout`, such as 60000.
+
 ## 0.14.0 (2026-12-23)
 
 ### Minor Changes
