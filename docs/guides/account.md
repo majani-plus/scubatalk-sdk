@@ -78,7 +78,7 @@ const url = await db.account.upgrades.checkout(memberships[0]);
 // Open `url` in a browser: the person pays there. When it's undefined, open /account/upgrades instead.
 ```
 
-Call `checkout` only when someone pressed a buy button. It's tested against the mock site only, not on the live site. App stores have their own rules about linking to outside payments: check them before you ship a buy button.
+Call `checkout` only when someone pressed a buy button. ScubaBoard answers with a PayPal page. App stores have their own rules about linking to outside payments: check them before you ship a buy button.
 
 ## Privacy
 
