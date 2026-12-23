@@ -273,3 +273,17 @@ test('ads: none on the page, and unsafe links or images are dropped', () => {
   assert.deepEqual(p.parseAds(unit('javascript:alert(1)', '/a.jpg') + unit('https://a.example/', 'data:image/png;base64,x')), []);
   assert.equal(p.parseAds(unit('https://a.example/', '/community/a.jpg'))[0].imageUrl, 'https://scubaboard.com/community/a.jpg');
 });
+
+test('badges: the labels on a post author; none on a plain member', () => {
+  const posts = p.parseThread(fx('poll-thread.html')).items;
+  assert.ok(posts.some((x) => x.author.badges?.includes('ScubaBoard Supporter')));
+  assert.ok(posts.some((x) => !x.author.badges));
+  const m = p.parseMember(fx('member.html'));
+  assert.equal(m.badges, undefined);
+  assert.ok(m.ads?.length);
+  const withBadge = fx('member.html').replace(
+    /(<div class="memberHeader-blurb")/,
+    '<div class="memberHeader-banners"><em class="userBanner"><strong>ScubaBoard Supporter</strong></em></div>$1',
+  );
+  assert.deepEqual(p.parseMember(withBadge).badges, ['ScubaBoard Supporter']);
+});

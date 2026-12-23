@@ -357,9 +357,16 @@ function parseAuthor(el: HTMLElement | null): PostAuthor {
     ...(el?.querySelector('.message-userTitle, .message-articleUserBlurb .userTitle') && {
       title: text(el.querySelector('.message-userTitle, .message-articleUserBlurb .userTitle')),
     }),
+    ...badgesOf(el),
     extras,
   };
 }
+
+/** The coloured labels under a member's name ("ScubaBoard Supporter", "Staff member"). */
+const badgesOf = (el: HTMLElement | null | undefined): { badges?: string[] } => {
+  const badges = el?.querySelectorAll('.userBanner').map(text).filter(Boolean) ?? [];
+  return badges.length ? { badges } : {};
+};
 
 function parseAttachments(el: HTMLElement): Attachment[] {
   return el
@@ -739,7 +746,9 @@ export function parseMember(html: string): Member {
     canMessage: !!head?.querySelector('a[href*="/direct-messages/add"]'),
     ...switchState(root, 'follow', 'following'),
     ...switchState(root, 'ignore', 'ignoring'),
+    ...badgesOf(head?.querySelector('.memberHeader-banners')),
     ...bannerOf(root.querySelector('.memberProfileBanner')),
+    ...adsOf(root),
   };
 }
 

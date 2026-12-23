@@ -40,9 +40,9 @@ export interface Ad {
   width?: number;
   /** Height in pixels, when the page gives the size. */
   height?: number;
-  /** The site asks the page to report when this ad is seen. The SDK doesn't report it. */
+  /** The site asks the page to report when this ad is seen: `db.ads.trackView`. */
   countsViews: boolean;
-  /** The site asks the page to report when this ad is clicked. The SDK doesn't report it. */
+  /** The site asks the page to report when this ad is clicked: `db.ads.trackClick`. */
   countsClicks: boolean;
 }
 
@@ -203,6 +203,8 @@ export interface ForumPage extends Paged<ThreadSummary> {
 export interface PostAuthor extends UserRef {
   /** User title under the name, e.g. "Contributor". Absent when none is shown. */
   title?: string;
+  /** Labels the site gives the member, in its order: "ScubaBoard Supporter", "Staff member", "Divemaster"… Absent when none. */
+  badges?: string[];
   /** Profile extras shown next to posts, e.g. { Messages: "51", Location: "Australia", "# of dives": "200 - 499" }. */
   extras: Record<string, string>;
 }
@@ -507,6 +509,10 @@ export interface Conversation extends Paged<ConversationMessage> {
 export interface Member extends UserRef {
   /** User title, e.g. "Contributor". Absent when none is shown. */
   title?: string;
+  /** Labels the site gives the member, in its order: "ScubaBoard Supporter", "Staff member", "Divemaster"… Absent when none. */
+  badges?: string[];
+  /** Image ads on the page, in page order. Absent when there are none, e.g. for members who don't get ads. */
+  ads?: Ad[];
   /** Location as shown on the profile. Absent when the member hasn't set one. */
   location?: string;
   /** When the member registered, in Unix seconds. Absent when not shown. */
