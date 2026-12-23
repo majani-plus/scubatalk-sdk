@@ -907,7 +907,10 @@ export class ScubaTalk {
         const retryable = ['NETWORK', 'TIMEOUT', 'SERVER', 'MAINTENANCE', 'RATE_LIMITED'].includes(code);
         const canRetryTime = attempt < retry.attempts && !deadline.signal.aborted;
 
-        if (code === 'RATE_LIMITED' && (c.retryAfter ?? 0) > retry.maxRetryAfter) throw this.fail(err('not-sent'));
+        // A wait that outlasts this call's own timeout is reported now, so the caller knows how long to wait.
+        const timeLeft = startedAt + (spec.timeout ?? this.opts.timeout ?? 30_000) - this.timing.now();
+        if (code === 'RATE_LIMITED' && c.retryAfter && (c.retryAfter > retry.maxRetryAfter || c.retryAfter * 1000 >= timeLeft))
+          throw this.fail(err('not-sent'));
 
         // Writes: only "definitely refused" failures may be retried blindly; uncertain ones get verified.
         if (!idempotent && AMBIGUOUS.has(code)) {

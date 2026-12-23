@@ -59,6 +59,8 @@ await db.messages.reply(4321, '<p>Sounds good, see you at the dock at 8.</p>');
 
 React to someone else's message with `db.messages.react(messageId, reactionId)` when its `canReact` is true. It toggles: the same id again removes your reaction. Messages carry `reactions`, `reactionsText` and `myReactionId`, as posts do.
 
+ScubaBoard asks for 30 seconds between messages. A second message sent sooner throws `RATE_LIMITED` with `retryAfter` when the wait doesn't fit in the call's `timeout` (30 seconds by default). Pass `{ timeout: 60_000 }` to have the SDK wait and send; the client's `retry` event says how long the wait is, for a countdown.
+
 `reply` returns nothing. It's a [verified write](./writing.md#write-verification): if the outcome is unclear, the SDK looks for your message in the conversation before sending it again. Options are the same as for thread replies: `attachmentHash`, `verify`, `signal`, `timeout`.
 
 ## Starting a conversation
