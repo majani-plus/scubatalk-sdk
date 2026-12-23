@@ -8,4 +8,4 @@ Post authors and member profiles have `badges`: the site's labels, such as "Scub
 
 `account.upgrades.list` reads ScubaBoard's paid memberships with prices, and `account.upgrades.checkout` returns the payment page. For supporting members: `preferences.blockAds`, and `profile.customTitle`.
 
-`forums.index` is `forums.list` with the page's ads.
+`forums.index` is `forums.list` with the page's ads. `ads.home` reads the home page's, the only place with ScubaBoard's own event banners.

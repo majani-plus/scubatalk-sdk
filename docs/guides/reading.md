@@ -314,6 +314,8 @@ const forum = await db.forums.get(43);
 for (const ad of forum.ads ?? []) show(ad.imageUrl, ad.url); // also position, width, height
 ```
 
+`db.ads.home()` reads the home page's ads. ScubaBoard's own event banners, such as its Invasion trips, are only there.
+
 Some ads count views and clicks for the advertiser. Report only what a person really saw or tapped, once each:
 
 ```ts

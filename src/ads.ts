@@ -1,7 +1,8 @@
 // Counting for ScubaBoard's ads (Siropu Ads Manager). Routes come from the add-on's own script
 // (js/siropu/am/core.min.js); see docs/site-map.md. The ads themselves come with the pages: see `parseAds`.
-import type { ScubaTalk, WriteOptions } from './client.ts';
+import type { CallOptions, ScubaTalk, WriteOptions } from './client.ts';
 import { ScubaTalkError } from './errors.ts';
+import { parseAds } from './parse.ts';
 import { call, int } from './resources.ts';
 import type { Ad } from './types.ts';
 
@@ -17,6 +18,8 @@ export function createAds(db: ScubaTalk) {
     });
   };
   return {
+    /** The image ads on ScubaBoard's home page. Its own event banners are only there; the rest are also on other pages. */
+    home: async (o?: CallOptions): Promise<Ad[]> => parseAds((await db.page('/', { operation: 'ads.home', ...call(o) })).text),
     /**
      * Tell ScubaBoard a person saw this ad, as its website does when an ad scrolls into view. Changes the advertiser's
      * real statistics: send it only for an ad someone really saw, once per showing, and only when `ad.countsViews`.
