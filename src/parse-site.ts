@@ -1,7 +1,8 @@
 // Parsers for member lists, reactions, bookmarks, activity, the media gallery (XFMG) and resources (XFRM).
 import type { HTMLElement } from 'node-html-parser';
-import { absUrl, dom, num, parsePagination, routeId } from './parse.ts';
+import { absUrl, adsOf, dom, num, parsePagination, routeId } from './parse.ts';
 import type {
+  AccountUpgrade,
   ActivityItem,
   Bookmark,
   MediaComment,
@@ -18,6 +19,7 @@ import type {
   SearchForm,
   Timestamp,
   UserRef,
+  WithAds,
 } from './types.ts';
 
 const clean = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -207,8 +209,26 @@ const mediaType = (el: HTMLElement): MediaSummary['type'] => {
   return t === 'image' || t === 'video' || t === 'audio' || t === 'embed' || t === 'album' ? t : 'other';
 };
 
+/** The memberships on /account/upgrades that can be bought. */
+export function parseUpgrades(html: string): AccountUpgrade[] {
+  return dom(html)
+    .querySelectorAll('form[action*="purchase/user_upgrade"]')
+    .flatMap((form) => {
+      const row = form.closest('.formRow');
+      const id = Number(form.getAttribute('action')?.match(/user_upgrade_id=(\d+)/)?.[1]);
+      const pay = form.querySelector('[name="payment_profile_id"]');
+      const paymentProfileId = Number(pay?.getAttribute('value') ?? pay?.querySelector('option')?.getAttribute('value'));
+      const title = text(row?.querySelector('.formRow-label'));
+      if (!id || !paymentProfileId || !title) return [];
+      const about = row?.querySelector('.formRow-explain');
+      for (const a of about?.querySelectorAll('a') ?? []) a.remove();
+      const description = text(about);
+      return [{ id, title, price: text(row?.querySelector('.formRow-hint')), ...(description && { description }), paymentProfileId }];
+    });
+}
+
 /** Media index, category, album, member media, and album lists (`.itemList-item`). */
-export function parseMediaList(html: string): Paged<MediaSummary> {
+export function parseMediaList(html: string): Paged<MediaSummary> & WithAds {
   const root = dom(html);
   const items = root.querySelectorAll('.itemList-item').map((el) => {
     const a = el.querySelector('.itemInfoRow-title a') ?? el.querySelector('a[href*="/media/"]');
@@ -226,7 +246,7 @@ export function parseMediaList(html: string): Paged<MediaSummary> {
       date: time(el),
     } as MediaSummary;
   });
-  return { items: items.filter((m) => m.id), ...parsePagination(root) };
+  return { items: items.filter((m) => m.id), ...adsOf(root), ...parsePagination(root) };
 }
 
 /** `/media/{slug}.{id}/` */

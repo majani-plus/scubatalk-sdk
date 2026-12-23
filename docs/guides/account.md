@@ -56,6 +56,30 @@ await db.account.preferences.update({
 
 `choices` lists what the site accepts for `styleId`, `languageId` and `timezone`, so you can build pickers. `options` and `alerts` use the keys `get()` returned. An unknown option key throws `VALIDATION` before anything is sent. `alerts[type].push` controls Web Push per alert type (see [Alerts & push](./alerts-and-push.md)).
 
+### Supporting members
+
+ScubaBoard's paying members can turn off most of its ads and choose the title under their name:
+
+```ts
+prefs.blockAds; // true, false, or undefined when the site doesn't offer it
+await db.account.preferences.update({ blockAds: true }); // does nothing for members who don't support ScubaBoard
+
+profile.customTitle; // undefined unless the member may choose one
+await db.account.profile.update({ customTitle: 'Reef nerd' });
+```
+
+`db.account.upgrades` lists the memberships and starts a payment:
+
+```ts
+const memberships = await db.account.upgrades.list();
+// [{ id: 1, title: 'ScubaBoard Supporter', price: '$39.95 for 1 year', description, paymentProfileId }, …]
+
+const url = await db.account.upgrades.checkout(memberships[0]);
+// Open `url` in a browser: the person pays there. When it's undefined, open /account/upgrades instead.
+```
+
+Call `checkout` only when someone pressed a buy button. ScubaBoard answers with a PayPal page. App stores have their own rules about linking to outside payments: check them before you ship a buy button.
+
 ## Privacy
 
 ```ts

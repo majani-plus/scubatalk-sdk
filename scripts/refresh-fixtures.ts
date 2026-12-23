@@ -76,6 +76,7 @@ const pages: Record<string, () => Promise<string>> = {
   'bookmarks.html': async () => (await db.page('/account/bookmarks')).text,
   'activity.html': async () => (await db.page('/whats-new/latest-activity')).text,
   'watched-forums.html': async () => (await db.page('/watched/forums')).text,
+  'account-upgrades.html': async () => content((await db.page('/account/upgrades')).text),
   'account-preferences.html': async () => (await db.page('/account/preferences')).text,
   'account-privacy.html': async () => (await db.page('/account/privacy')).text,
   'account-two-step.html': async () => {

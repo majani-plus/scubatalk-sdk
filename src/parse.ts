@@ -3,6 +3,7 @@ import { type HTMLElement, parse as parseHtml } from 'node-html-parser';
 import type {
   AccountState,
   AccountStatus,
+  Ad,
   Alert,
   Attachment,
   Category,
@@ -26,6 +27,7 @@ import type {
   ThreadSummary,
   Timestamp,
   UserRef,
+  WithAds,
 } from './types.ts';
 
 /** The site's origin. Relative links in parsed pages resolve against `${ORIGIN}/community/`. */
@@ -274,6 +276,40 @@ function parseThreadItem(el: HTMLElement): ThreadSummary {
   };
 }
 
+/**
+ * The image ads on any full page, in page order (Siropu Ads Manager banners). Google and HTML ads aren't images and
+ * are left out, as are ads whose image or link isn't `http(s)`.
+ */
+export function parseAds(html: string): Ad[] {
+  return adsIn(dom(html));
+}
+
+const adsIn = (root: HTMLElement): Ad[] =>
+  root.querySelectorAll('.samBannerUnit .samItem').flatMap((el) => {
+    const img = el.querySelector('a[href] img[src]');
+    const url = absUrl(img?.closest('a')?.getAttribute('href'));
+    const imageUrl = absUrl(img?.getAttribute('src'));
+    if (!/^https?:/.test(url) || !/^https?:/.test(imageUrl)) return [];
+    const id = Number(el.getAttribute('data-id'));
+    const width = Number(img?.getAttribute('width'));
+    const height = Number(img?.getAttribute('height'));
+    return {
+      ...(id > 0 && { id }),
+      position: el.closest('.samBannerUnit')?.getAttribute('data-position') ?? '',
+      imageUrl,
+      url,
+      ...(width > 0 && height > 0 && { width, height }),
+      countsViews: el.getAttribute('data-cv') === 'true',
+      countsClicks: el.getAttribute('data-cc') === 'true',
+    };
+  });
+
+/** `{ ads }` for a page result, or nothing when the page has none. */
+export const adsOf = (root: HTMLElement): WithAds => {
+  const ads = adsIn(root);
+  return ads.length ? { ads } : {};
+};
+
 /** Any page with a thread list: /forums/x.1/, /whats-new/posts/, /watched/threads, /forums/-/ */
 export function parseThreadList(html: string) {
   const root = dom(html);
@@ -285,6 +321,8 @@ export function parseThreadList(html: string) {
   return {
     /** Threads on this page, in page order, each listed once. */
     items,
+    /** `ads`: image ads on the page. Absent when there are none. */
+    ...adsOf(root),
     ...parsePagination(root),
   };
 }
@@ -320,9 +358,16 @@ function parseAuthor(el: HTMLElement | null): PostAuthor {
     ...(el?.querySelector('.message-userTitle, .message-articleUserBlurb .userTitle') && {
       title: text(el.querySelector('.message-userTitle, .message-articleUserBlurb .userTitle')),
     }),
+    ...badgesOf(el),
     extras,
   };
 }
+
+/** The coloured labels under a member's name ("ScubaBoard Supporter", "Staff member"). */
+const badgesOf = (el: HTMLElement | null | undefined): { badges?: string[] } => {
+  const badges = el?.querySelectorAll('.userBanner').map(text).filter(Boolean) ?? [];
+  return badges.length ? { badges } : {};
+};
 
 function parseAttachments(el: HTMLElement): Attachment[] {
   return el
@@ -455,6 +500,7 @@ export function parseThread(html: string): Thread {
     ...(hrefs(root, /\/threads\/[^/]+\/tags$/) && { canEditTags: true }),
     items: parsePosts(html),
     ...similarOf(root),
+    ...adsOf(root),
     ...parsePagination(root),
   };
 }
@@ -701,7 +747,9 @@ export function parseMember(html: string): Member {
     canMessage: !!head?.querySelector('a[href*="/direct-messages/add"]'),
     ...switchState(root, 'follow', 'following'),
     ...switchState(root, 'ignore', 'ignoring'),
+    ...badgesOf(head?.querySelector('.memberHeader-banners')),
     ...bannerOf(root.querySelector('.memberProfileBanner')),
+    ...adsOf(root),
   };
 }
 

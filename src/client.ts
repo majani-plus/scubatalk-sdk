@@ -1,3 +1,4 @@
+import { createAds } from './ads.ts';
 import { createAccount, createAdditions, createForms, createMedia, createPush, createResourceLibrary } from './api.ts';
 import { createChat } from './chat.ts';
 import { classifyResponse, classifyThrown } from './classify.ts';
@@ -413,6 +414,8 @@ export type ResourcesApi = Named<ReturnType<typeof createResourceLibrary>>;
 export type ReactionsApi = Named<Additions['reactions']>;
 /** `db.push`. @interface */
 export type PushApi = Named<ReturnType<typeof createPush>>;
+/** `db.ads`. @interface */
+export type AdsApi = Named<ReturnType<typeof createAds>>;
 /** `db.chat`. @interface */
 export type ChatApi = Named<ReturnType<typeof createChat>>;
 /** `db.forms`. @interface */
@@ -498,6 +501,8 @@ export class ScubaTalk {
   readonly reactions: ReactionsApi;
   /** Web push subscriptions. See {@link PushApi}. */
   readonly push: PushApi;
+  /** Counting views and clicks of ScubaBoard's ads. See {@link AdsApi}. */
+  readonly ads: AdsApi;
   /** The site chat ("General chit-chat"): room, poll, send, like, report. Members only. See {@link ChatApi}. */
   readonly chat: ChatApi;
   /** Generic form read/modify/save, for settings pages the SDK doesn't wrap yet. See {@link FormsApi}. */
@@ -590,6 +595,7 @@ export class ScubaTalk {
     this.resources = createResourceLibrary(this, forms);
     this.reactions = add.reactions;
     this.push = createPush(this);
+    this.ads = createAds(this);
     this.chat = createChat(this);
   }
 

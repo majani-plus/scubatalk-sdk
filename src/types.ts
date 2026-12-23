@@ -24,6 +24,29 @@ export interface Paged<T> {
 }
 
 /**
+ * An image ad ScubaBoard put on a page (the Siropu Ads Manager add-on). The site picks the ads for the page and the
+ * member, and leaves them out for members who don't get ads.
+ */
+export interface Ad {
+  /** The site's ad id. Absent when the site doesn't count this ad. */
+  id?: number;
+  /** The slot it was in, e.g. `container_header` (above the page) or `container_sidebar_below`. */
+  position: string;
+  /** Absolute image URL. */
+  imageUrl: string;
+  /** Where a tap goes: an `http(s)` URL. */
+  url: string;
+  /** Width in pixels, when the page gives the size. */
+  width?: number;
+  /** Height in pixels, when the page gives the size. */
+  height?: number;
+  /** The site asks the page to report when this ad is seen: `db.ads.trackView`. */
+  countsViews: boolean;
+  /** The site asks the page to report when this ad is clicked: `db.ads.trackClick`. */
+  countsClicks: boolean;
+}
+
+/**
  * The logged-in account's standing, from the notices the site shows on every page.
  * `valid`: no account-state notice (also reported when not logged in).
  * `awaiting-approval`: registered but not yet approved by an administrator (can read, can't post).
@@ -172,12 +195,16 @@ export interface ForumPage extends Paged<ThreadSummary> {
   subforums: ForumNode[];
   /** You can start a thread here (the "Post thread" link is shown). */
   canPostThread: boolean;
+  /** Image ads on the page, in page order. Absent when there are none. */
+  ads?: Ad[];
 }
 
 /** The author box next to a post or direct message. */
 export interface PostAuthor extends UserRef {
   /** User title under the name, e.g. "Contributor". Absent when none is shown. */
   title?: string;
+  /** Labels the site gives the member, in its order: "ScubaBoard Supporter", "Staff member", "Divemaster"… Absent when none. */
+  badges?: string[];
   /** Profile extras shown next to posts, e.g. { Messages: "51", Location: "Australia", "# of dives": "200 - 499" }. */
   extras: Record<string, string>;
 }
@@ -325,6 +352,8 @@ export interface Thread extends Paged<Post> {
    * none (some thread types and guest pages leave the block out).
    */
   similar?: ThreadSummary[];
+  /** Image ads on the page, in page order. Absent when there are none. */
+  ads?: Ad[];
 }
 
 /** `threads.newPosts`: posts added to a thread after a given time. */
@@ -480,6 +509,10 @@ export interface Conversation extends Paged<ConversationMessage> {
 export interface Member extends UserRef {
   /** User title, e.g. "Contributor". Absent when none is shown. */
   title?: string;
+  /** Labels the site gives the member, in its order: "ScubaBoard Supporter", "Staff member", "Divemaster"… Absent when none. */
+  badges?: string[];
+  /** Image ads on the page, in page order. Absent when there are none, e.g. for members who don't get ads. */
+  ads?: Ad[];
   /** Location as shown on the profile. Absent when the member hasn't set one. */
   location?: string;
   /** When the member registered, in Unix seconds. Absent when not shown. */
@@ -865,4 +898,30 @@ export interface ResourceReview {
   version?: string;
   /** Plain text; line breaks kept. */
   message: string;
+}
+
+/** A ScubaBoard membership you can buy, from /account/upgrades. */
+export interface AccountUpgrade {
+  /** Upgrade id, for `account.upgrades.checkout`. */
+  id: number;
+  /** Name, e.g. "ScubaBoard Supporter". */
+  title: string;
+  /** Price as the site shows it, e.g. "$39.95 for 1 year". */
+  price: string;
+  /** The site's one-line description. Absent when there is none. */
+  description?: string;
+  /** The payment method the site's Purchase button uses. */
+  paymentProfileId: number;
+}
+
+/** A page result that can carry ads. */
+export interface WithAds {
+  /** Image ads on the page, in page order. Absent when there are none. */
+  ads?: Ad[];
+}
+
+/** The forum index: categories, and the ads on the page. */
+export interface ForumIndex extends WithAds {
+  /** Categories with their forums, in the site's order. */
+  categories: Category[];
 }

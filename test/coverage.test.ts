@@ -361,3 +361,64 @@ test('posts.vote returns the new vote and score; toggleSolution posts to mark-so
   await db.posts.toggleSolution(9);
   assert.equal(site.calls('POST', '/posts/9/mark-solution').length, 1);
 });
+
+// ---------------------------------------------------------------- supporting members
+
+test('account.upgrades: memberships with prices; checkout returns the payment page, or undefined', async () => {
+  let answer: Record<string, unknown> = { status: 'ok', redirect: 'https://www.paypal.example/pay?x=1' };
+  const { db, site } = make([
+    ['GET', '/account/upgrades', () => reply.html(fx('account-upgrades.html'))],
+    ['POST', /^\/purchase\/user_upgrade\//, () => reply.json(answer)],
+  ]);
+  const list = await db.account.upgrades.list();
+  assert.deepEqual(
+    list.map((u) => [u.id, u.title, u.price, u.paymentProfileId]),
+    [
+      [2, 'ScubaBoard Sponsor', '$99.95 for 1 year', 2],
+      [3, 'ScubaBoard Business Sponsor', '$300.00 for 1 year', 2],
+      [1, 'ScubaBoard Supporter', '$39.95 for 1 year', 2],
+    ],
+  );
+  assert.equal(list[2].description, 'Supporting Membership account paid annually (recurring).');
+  assert.equal(await db.account.upgrades.checkout(list[2]), 'https://www.paypal.example/pay?x=1');
+  const sent = site.calls('POST', /^\/purchase\//)[0];
+  assert.match(sent.url, /user_upgrade_id=1$/);
+  assert.equal((await sent.formData()).get('payment_profile_id'), '2');
+  answer = { status: 'ok', html: { content: '<script>pay()</script>' } };
+  assert.equal(await db.account.upgrades.checkout(list[2]), undefined);
+});
+
+test('account: block ads reads and saves the site checkbox; custom title only where the site offers it', async () => {
+  let on = false;
+  const page1 = () => {
+    const h = fx('account-preferences.html');
+    return reply.html(on ? h.replace('name="custom_fields[Block_Ads][]" value="true"', '$& checked') : h);
+  };
+  const details = (title: string) =>
+    reply.html(
+      page({
+        loggedIn: true,
+        body: `<form action="/community/account/account-details" method="post"><input name="profile[location]" value="x">${title}</form>`,
+      }),
+    );
+  let title = '<input type="text" name="user[custom_title]" value="Reef nerd">';
+  const { db, site } = make([
+    ['GET', '/account/preferences', page1],
+    [
+      'POST',
+      '/account/preferences',
+      async (r) => {
+        on = (await r.clone().formData()).getAll('custom_fields[Block_Ads][]').includes('true');
+        return reply.json({ status: 'ok' });
+      },
+    ],
+    ['GET', '/account/account-details', () => details(title)],
+  ]);
+  assert.equal((await db.account.preferences.get()).blockAds, false);
+  assert.equal((await db.account.preferences.update({ blockAds: true })).blockAds, true);
+  assert.equal((await db.account.preferences.update({ blockAds: false })).blockAds, false);
+  assert.equal(site.calls('POST', '/account/preferences').length, 2);
+  assert.equal((await db.account.profile.get()).customTitle, 'Reef nerd');
+  title = '';
+  assert.equal((await db.account.profile.get()).customTitle, undefined);
+});
