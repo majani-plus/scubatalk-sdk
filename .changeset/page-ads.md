@@ -7,3 +7,5 @@ Pages now carry ScubaBoard's image ads: `ads` on `threads.get`, `threads.unread`
 Post authors and member profiles have `badges`: the site's labels, such as "ScubaBoard Supporter".
 
 `account.upgrades.list` reads ScubaBoard's paid memberships with prices, and `account.upgrades.checkout` returns the payment page. For supporting members: `preferences.blockAds`, and `profile.customTitle`.
+
+`forums.index` is `forums.list` with the page's ads.

@@ -307,7 +307,7 @@ const updates = await db.resources.updates(321); // announcements, newest first
 
 ## ScubaBoard's ads
 
-The ads on ScubaBoard come from the businesses that help keep the forum running. Forum, thread, feed, media and member pages return the image ads they carry as `ads`, so an app can show them as the website does:
+The ads on ScubaBoard come from the businesses that help keep the forum running. Forum, thread, feed, media and member pages, and the forum index (`db.forums.index()`), return the image ads they carry as `ads`, so an app can show them as the website does:
 
 ```ts
 const forum = await db.forums.get(43);

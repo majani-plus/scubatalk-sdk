@@ -919,3 +919,9 @@ export interface WithAds {
   /** Image ads on the page, in page order. Absent when there are none. */
   ads?: Ad[];
 }
+
+/** The forum index: categories, and the ads on the page. */
+export interface ForumIndex extends WithAds {
+  /** Categories with their forums, in the site's order. */
+  categories: Category[];
+}

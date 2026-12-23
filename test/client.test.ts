@@ -160,6 +160,9 @@ test('browse: forums, forum, thread, permalink focus, search', async () => {
     ['GET', /^\/search\/56262071\//, () => reply.html(fx('search.html'))],
   ]);
   assert.ok((await db.forums.list()).length > 5);
+  const index = await db.forums.index();
+  assert.ok(index.categories.length > 5);
+  assert.ok(index.ads?.some((a) => a.position === 'container_header'));
   assert.equal((await db.forums.get(265)).title, 'Feedback');
   const t = await db.posts.get(10859737);
   assert.equal(t.id, 672070);

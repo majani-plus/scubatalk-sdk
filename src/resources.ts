@@ -2,13 +2,14 @@
 // the same primitive extensions use.
 import type { CallOptions, RawResponse, ScubaTalk, VerifyResult, WriteOptions, XfJson } from './client.ts';
 import { ScubaTalkError } from './errors.ts';
-import { absUrl, dom, parseNewPostsMore, routeId } from './parse.ts';
+import { absUrl, adsOf, dom, parseNewPostsMore, routeId } from './parse.ts';
 import { parseSearchForm } from './parse-site.ts';
 import type {
   Ad,
   Category,
   Conversation,
   ConversationSummary,
+  ForumIndex,
   ForumPage,
   LoginResult,
   Member,
@@ -371,11 +372,14 @@ export function createResources(db: ScubaTalk) {
   const forums = {
     /** The forum index: categories with their forums, sub-forums, counts and unread flags. No login needed. */
     async list(o?: CallOptions): Promise<Category[]> {
-      const cats = p().forumList(
-        html(await db.request({ operation: 'forums.list', action: 'load the forum list', path: '/forums/', ...call(o) })),
-      );
-      db._check('forums.list', 'forumList', [[cats.length > 0, 'categories', 'no .block--category']]);
-      return cats;
+      return (await forums.index(o)).categories;
+    },
+    /** The forum index as `list` returns it, with the page's ads. */
+    async index(o?: CallOptions): Promise<ForumIndex> {
+      const page = html(await db.request({ operation: 'forums.list', action: 'load the forum list', path: '/forums/', ...call(o) }));
+      const categories = p().forumList(page);
+      db._check('forums.list', 'forumList', [[categories.length > 0, 'categories', 'no .block--category']]);
+      return { categories, ...adsOf(dom(page)) };
     },
     /**
      * Forum by id (or URL/path) with one page of its threads (`page`, default 1). Optional filters and sort match
