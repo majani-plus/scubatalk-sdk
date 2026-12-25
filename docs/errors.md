@@ -58,6 +58,8 @@ try {
 | `PARSE`               | Strict mode only: page missing required parts                                               | no                                                                   | report as a site change                     |
 | `CONFIG`              | Invalid client options, or an extension namespace clash                                     | no                                                                   | fix the code                                |
 
+**A `FORBIDDEN` with empty `e.details`** didn't come from the forum software. It can be ScubaBoard's web server refusing [quick repeats of one address](./guides/good-citizen.md#quick-repeats-of-one-address), not a missing permission.
+
 ## Writes and `outcome`
 
 Idempotent writes (settings saves, avatar and banner uploads, email changes, push subscribe and unsubscribe, `alerts.markAllRead`, `alerts.setRead`, chat `setStatus`, edits, watches) are retried like reads. Other writes are never blindly retried. Flood control and maintenance are the exception: the site refused the request, so it's retried after the wait even for writes.

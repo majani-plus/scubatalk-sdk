@@ -135,7 +135,10 @@ export interface ClientOptions {
   cookieMode?: 'jar' | 'platform';
   /** Appended to requests as User-Agent where the runtime allows it. */
   userAgent?: string;
-  /** Minimum gap between requests in ms. Default 300, floor 100. */
+  /**
+   * Minimum gap between requests in ms. Default 300, floor 100. Requests to the same path wait four times as long (at most
+   * 1200 ms, or this value if it's higher): ScubaBoard's server refuses quick repeats with a bare 403.
+   */
   minIntervalMs?: number;
   /** Parallel requests. Default 2. */
   maxConcurrent?: number;

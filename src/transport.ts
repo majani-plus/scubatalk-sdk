@@ -248,10 +248,22 @@ export function sessionMiddleware(jar: CookieJar, mode: 'jar' | 'platform', maxR
   };
 }
 
-/** Concurrency limit + minimum spacing, with high-priority requests served first. */
+/**
+ * Gap between two requests to the same address. ScubaBoard's web server answers a bare "403 Forbidden" to the third
+ * request for one path within about a second, which a settings save (load, send, reload) used to hit at the 300 ms pace.
+ */
+const samePathGap = (minIntervalMs: number) => Math.max(minIntervalMs, Math.min(1200, minIntervalMs * 4));
+
+/**
+ * Concurrency limit + minimum spacing, with high-priority requests served first. Requests to one path (whatever the
+ * query or method) are spaced further apart; they wait outside the queue, so other paths go ahead.
+ */
 export function queueMiddleware(opts: { maxConcurrent: number; minIntervalMs: number; timing: Timing }): Middleware {
   let active = 0;
   let nextSlot = 0;
+  const pathGap = samePathGap(opts.minIntervalMs);
+  /** By path: when its latest request started (pending until it does). The oldest paths are dropped. */
+  const lastStart = new Map<string, Promise<number>>();
   const waiting: { priority: 'high' | 'low'; go: () => void }[] = [];
   const pump = () => {
     while (active < opts.maxConcurrent && waiting.length) {
@@ -261,8 +273,8 @@ export function queueMiddleware(opts: { maxConcurrent: number; minIntervalMs: nu
       w.go();
     }
   };
-  return async (ctx, next) => {
-    await new Promise<void>((resolve, reject) => {
+  const enqueue = (ctx: RequestContext) =>
+    new Promise<void>((resolve, reject) => {
       const entry = { priority: ctx.priority, go: resolve };
       waiting.push(entry);
       ctx.signal.addEventListener(
@@ -278,15 +290,33 @@ export function queueMiddleware(opts: { maxConcurrent: number; minIntervalMs: nu
       );
       pump();
     });
+  return async (ctx, next) => {
+    const path = ctx.url.origin + ctx.url.pathname;
+    const previous = lastStart.get(path);
+    let started!: (at: number | Promise<number>) => void;
+    lastStart.delete(path);
+    lastStart.set(path, new Promise((resolve) => (started = resolve)));
+    if (lastStart.size > 100) lastStart.delete(lastStart.keys().next().value!);
     try {
-      const now = opts.timing.now();
-      const wait = Math.max(0, nextSlot - now);
-      nextSlot = Math.max(now, nextSlot) + opts.minIntervalMs;
-      if (wait) await opts.timing.sleep(wait, ctx.signal);
-      return await next(ctx);
+      if (previous) {
+        const wait = (await abortable(previous, ctx.signal)) + pathGap - opts.timing.now();
+        if (wait > 0) await opts.timing.sleep(wait, ctx.signal);
+      }
+      await enqueue(ctx);
+      try {
+        const now = opts.timing.now();
+        const wait = Math.max(0, nextSlot - now);
+        nextSlot = Math.max(now, nextSlot) + opts.minIntervalMs;
+        if (wait) await opts.timing.sleep(wait, ctx.signal);
+        started(opts.timing.now());
+        return await next(ctx);
+      } finally {
+        active--;
+        pump();
+      }
     } finally {
-      active--;
-      pump();
+      // Cancelled before it started: the next request to this path counts from the one before. No-op otherwise.
+      started(previous ?? Number.NEGATIVE_INFINITY);
     }
   };
 }
@@ -339,4 +369,14 @@ export interface RecordedExchange {
   };
   /** Milliseconds from handing the request on to having read the whole body (wall clock, not `timing`). */
   ms: number;
+}
+
+/** `promise`, or a rejection with the signal's reason if it aborts first. */
+function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
 }

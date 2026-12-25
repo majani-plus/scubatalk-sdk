@@ -110,16 +110,17 @@ export function createForms(db: ScubaTalk) {
 
   /**
    * Read a form, change some fields, submit what a browser would, then reload and check the changes stuck.
-   * Rich-text fields (`*_html`) keep their paragraph spacing. Returns the form as saved.
+   * Rich-text fields (`*_html`) keep their paragraph spacing. Returns the form as saved. `opts.loaded` is the form when you
+   * have just loaded it, to save loading it again.
    */
   const save = async (
     path: string,
     changes: FormChanges,
-    opts: WriteOptions & { action?: string; operation?: string; what?: string; files?: Record<string, Blob> } = {},
+    opts: WriteOptions & { action?: string; operation?: string; what?: string; files?: Record<string, Blob>; loaded?: FormModel } = {},
   ): Promise<FormModel> => {
     const operation = opts.operation ?? 'forms.save';
     const what = opts.what ?? 'the form';
-    const model = await load(path, { ...opts, operation });
+    const model = opts.loaded ?? (await load(path, { ...opts, operation }));
     const body: Record<string, string | string[] | Blob> = formBody(model, changes);
     for (const k of Object.keys(body))
       if (k.endsWith('_html') && typeof body[k] === 'string') body[k] = normalizeMessageHtml(body[k] as string);
@@ -290,6 +291,16 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
   ) =>
     db.request({ operation, action: `upload ${what}`, path, method: 'POST', idempotent: true, fields, ...call(o), parse: (x) => x.json! });
 
+  const readProfile = (m: FormModel): ProfileSettings => ({
+    ...(value(m, 'user[custom_title]') !== undefined && { customTitle: str(m, 'user[custom_title]') }),
+    location: str(m, 'profile[location]'),
+    website: str(m, 'profile[website]'),
+    aboutHtml: str(m, 'about_html'),
+    customFields: m.fields
+      .filter((f) => f.name.startsWith('custom_fields['))
+      .map((f) => ({ id: inner(f.name), label: f.label, type: f.type, value: f.value, ...(f.options && { options: f.options }) })),
+  });
+
   const profile = {
     /** Read your profile settings from /account/account-details. */
     async get(o?: CallOptions): Promise<ProfileSettings> {
@@ -299,15 +310,7 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
         operation: 'account.profile.get',
         what: 'profile settings',
       });
-      return {
-        ...(value(m, 'user[custom_title]') !== undefined && { customTitle: str(m, 'user[custom_title]') }),
-        location: str(m, 'profile[location]'),
-        website: str(m, 'profile[website]'),
-        aboutHtml: str(m, 'about_html'),
-        customFields: m.fields
-          .filter((f) => f.name.startsWith('custom_fields['))
-          .map((f) => ({ id: inner(f.name), label: f.label, type: f.type, value: f.value, ...(f.options && { options: f.options }) })),
-      };
+      return readProfile(m);
     },
     /**
      * Change some profile settings and return them as saved. Only the fields you pass change; `customFields` is keyed by
@@ -333,46 +336,49 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
       for (const [k, v] of Object.entries(patch.customFields ?? {}))
         changes[Array.isArray(v) ? `custom_fields[${k}][]` : `custom_fields[${k}]`] = v;
       for (const k of Object.keys(changes)) if (changes[k] === undefined) delete changes[k];
-      await forms.save('/account/account-details', changes, {
+      const saved = await forms.save('/account/account-details', changes, {
         ...o,
         action: '/account-details',
         operation: 'account.profile.update',
         what: 'profile settings',
       });
-      return profile.get(o);
+      return readProfile(saved);
     },
   };
 
   const prefsPath = '/account/preferences';
   const BLOCK_ADS = 'custom_fields[Block_Ads][]';
+  const readPreferences = (m: FormModel): PreferenceSettings => {
+    const block = m.fields.find((f) => f.name === BLOCK_ADS);
+    const options: Record<string, boolean> = {};
+    const alerts: PreferenceSettings['alerts'] = {};
+    for (const f of m.fields) {
+      if (f.type !== 'checkbox') continue;
+      const key = inner(f.name);
+      if (f.name.startsWith('alert[') || f.name.startsWith('push[')) {
+        alerts[key] ??= { alert: false, push: false };
+        alerts[key][f.name.startsWith('alert[') ? 'alert' : 'push'] = bool(f.value);
+      } else if (!f.name.startsWith('custom_fields[')) options[key] = bool(f.value);
+    }
+    return {
+      styleId: str(m, 'user[style_id]'),
+      languageId: str(m, 'user[language_id]'),
+      timezone: str(m, 'user[timezone]'),
+      choices: {
+        styles: choices(m, 'user[style_id]'),
+        languages: choices(m, 'user[language_id]'),
+        timezones: choices(m, 'user[timezone]'),
+      },
+      ...(block && { blockAds: bool(block.value) }),
+      options,
+      alerts,
+    };
+  };
   const preferences = {
     /** Read your preferences (style, language, time zone, options, per-type alert and push settings) from /account/preferences. */
     async get(o?: CallOptions): Promise<PreferenceSettings> {
       const m = await forms.load(prefsPath, { ...o, action: '/preferences', operation: 'account.preferences.get', what: 'preferences' });
-      const block = m.fields.find((f) => f.name === BLOCK_ADS);
-      const options: Record<string, boolean> = {};
-      const alerts: PreferenceSettings['alerts'] = {};
-      for (const f of m.fields) {
-        if (f.type !== 'checkbox') continue;
-        const key = inner(f.name);
-        if (f.name.startsWith('alert[') || f.name.startsWith('push[')) {
-          alerts[key] ??= { alert: false, push: false };
-          alerts[key][f.name.startsWith('alert[') ? 'alert' : 'push'] = bool(f.value);
-        } else if (!f.name.startsWith('custom_fields[')) options[key] = bool(f.value);
-      }
-      return {
-        styleId: str(m, 'user[style_id]'),
-        languageId: str(m, 'user[language_id]'),
-        timezone: str(m, 'user[timezone]'),
-        choices: {
-          styles: choices(m, 'user[style_id]'),
-          languages: choices(m, 'user[language_id]'),
-          timezones: choices(m, 'user[timezone]'),
-        },
-        ...(block && { blockAds: bool(block.value) }),
-        options,
-        alerts,
-      };
+      return readPreferences(m);
     },
     /**
      * Change some preferences and return them as saved. Only what you pass changes. `options` keys are those of
@@ -410,8 +416,14 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
         if (v.alert !== undefined) changes[`alert[${type}]`] = v.alert;
         if (v.push !== undefined) changes[`push[${type}]`] = v.push;
       }
-      await forms.save(prefsPath, changes, { ...o, action: '/preferences', operation: 'account.preferences.update', what: 'preferences' });
-      return preferences.get(o);
+      const saved = await forms.save(prefsPath, changes, {
+        ...o,
+        action: '/preferences',
+        operation: 'account.preferences.update',
+        what: 'preferences',
+        loaded: m,
+      });
+      return readPreferences(saved);
     },
   };
 
@@ -447,6 +459,16 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
     allowSendConversation: 'privacy[allow_send_personal_conversation]',
     allowViewIdentities: 'privacy[allow_view_identities]',
   };
+  const readPrivacy = (m: FormModel): PrivacySettings => ({
+    visible: bool(value(m, privacyNames.visible)),
+    activityVisible: bool(value(m, privacyNames.activityVisible)),
+    showDobDate: bool(value(m, privacyNames.showDobDate)),
+    showDobYear: bool(value(m, privacyNames.showDobYear)),
+    allowViewProfile: str(m, privacyNames.allowViewProfile),
+    allowReceiveNewsFeed: str(m, privacyNames.allowReceiveNewsFeed),
+    allowSendConversation: str(m, privacyNames.allowSendConversation),
+    allowViewIdentities: str(m, privacyNames.allowViewIdentities),
+  });
   const privacy = {
     /** Read your privacy settings from /account/privacy. */
     async get(o?: CallOptions): Promise<PrivacySettings> {
@@ -456,16 +478,7 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
         operation: 'account.privacy.get',
         what: 'privacy settings',
       });
-      return {
-        visible: bool(value(m, privacyNames.visible)),
-        activityVisible: bool(value(m, privacyNames.activityVisible)),
-        showDobDate: bool(value(m, privacyNames.showDobDate)),
-        showDobYear: bool(value(m, privacyNames.showDobYear)),
-        allowViewProfile: str(m, privacyNames.allowViewProfile),
-        allowReceiveNewsFeed: str(m, privacyNames.allowReceiveNewsFeed),
-        allowSendConversation: str(m, privacyNames.allowSendConversation),
-        allowViewIdentities: str(m, privacyNames.allowViewIdentities),
-      };
+      return readPrivacy(m);
     },
     /**
      * Change some privacy settings and return them as saved. Only the fields you pass change. Saves the whole form
@@ -474,13 +487,13 @@ export function createAccount(db: ScubaTalk, forms: ReturnType<typeof createForm
     async update(patch: Partial<PrivacySettings>, o?: WriteOptions) {
       const changes: FormChanges = {};
       for (const [k, v] of Object.entries(patch)) changes[privacyNames[k as keyof PrivacySettings]] = v as string | boolean;
-      await forms.save('/account/privacy', changes, {
+      const saved = await forms.save('/account/privacy', changes, {
         ...o,
         action: '/privacy',
         operation: 'account.privacy.update',
         what: 'privacy settings',
       });
-      return privacy.get(o);
+      return readPrivacy(saved);
     },
   };
 

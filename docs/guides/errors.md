@@ -79,6 +79,8 @@ They're written for developers, but are short and plain enough to show users. If
 | `PARSE`               | `strict: true` only: a page is missing required parts                                     | no                                            | report as a site change                     |
 | `CONFIG`              | Invalid client options, a bad id, or an extension namespace clash                         | no                                            | fix the code                                |
 
+**A `FORBIDDEN` with empty `e.details`** didn't come from the forum software. It can be ScubaBoard's web server refusing [quick repeats of one address](./good-citizen.md#quick-repeats-of-one-address), not a missing permission.
+
 :::note
 `AUTH_REQUIRED` isn't always "go to login". Two-step settings throw it with `operation: 'account.twoStep'` when the site wants the password confirmed and you didn't pass one. Check `e.operation` before redirecting.
 :::
