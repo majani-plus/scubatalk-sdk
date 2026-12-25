@@ -14,10 +14,19 @@ const token: MockRoute = ['GET', '/misc/style', () => reply.html(page({ loggedIn
 function make(routes: MockRoute[], opts: ConstructorParameters<typeof ScubaTalk>[0] = {}) {
   const site = createMockSite([token, ...routes]);
   const sleeps: number[] = [];
+  let slept = 0;
   const db = new ScubaTalk({
     fetch: site.fetch,
     minIntervalMs: 100,
-    timing: { sleep: async (ms) => void (ms >= 400 && sleeps.push(ms)), random: () => 1 }, // throttle waits stay under 400 ms
+    // Sleeping takes no real time but moves the clock on, so a backoff also counts as spacing. Throttle waits stay under 400 ms.
+    timing: {
+      now: () => Date.now() + slept,
+      sleep: async (ms) => {
+        slept += ms;
+        if (ms >= 400) sleeps.push(ms);
+      },
+      random: () => 1,
+    },
     ...opts,
   });
   return { site, db, sleeps };

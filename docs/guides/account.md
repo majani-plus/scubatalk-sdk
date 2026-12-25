@@ -188,4 +188,6 @@ const box = form.fields.find((f) => f.name.includes('content_show_signature'));
 if (box) await db.forms.save('/account/preferences', { [box.name]: false }, { action: '/preferences' });
 ```
 
+A save takes about 2.5 seconds, because the site refuses [quick repeats of one address](./good-citizen.md#quick-repeats-of-one-address). If you have just loaded the form, pass it as `loaded` to skip loading it again.
+
 `save(path, changes)` changes only the named fields, submits, reloads and checks, like the methods above. `null` clears a field and `false` unchecks a box. When a page has several forms, pass `{ action: '/preferences' }` (the end of the form's `action` URL) to pick one.

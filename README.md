@@ -250,7 +250,7 @@ Built from the site's forms and tested on the mock site only (they're public or 
 
 ## Being a good citizen
 
-- Requests are spaced at least 300 ms apart by default, and never less than 100 ms.
+- Requests are spaced at least 300 ms apart by default, and never less than 100 ms. Requests to the same path are 1.2 seconds apart, because the site refuses quicker repeats ([details](docs/guides/good-citizen.md#quick-repeats-of-one-address)).
 - No bulk scraping, crawling or archiving helpers, and none will be accepted.
 - No working around captchas, bans, Cloudflare challenges or rate limits.
 

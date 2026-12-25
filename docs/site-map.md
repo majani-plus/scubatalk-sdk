@@ -77,6 +77,7 @@ These come from routes the survey was refused on. The wording feeds the SDK's er
 
 Other limits:
 
+- The web server (Apache) answers a bare 403 to the third request for one path within about a second (seen on `/account/preferences`, 2026-12-25; 1.2 s apart is fine). See `guides/good-citizen.md`.
 - Attachments can be up to 64 MiB (`uploadMaxFilesize: 67108864`).
 - Web Push is enabled, with server key `XF.config.pushAppServerKey`.
 - Posts can be edited for 1440 minutes (24 hours).

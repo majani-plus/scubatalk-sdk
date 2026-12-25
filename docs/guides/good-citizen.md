@@ -21,6 +21,8 @@ The client spaces and limits requests for you:
 | `maxConcurrent` | 2        | Requests in flight at once                               |
 | `priority`      | `'high'` | Per call. `'low'` waits behind user-facing requests      |
 
+Requests to the same path are spaced further apart: see [Quick repeats of one address](#quick-repeats-of-one-address).
+
 ```ts
 // An app: the defaults are fine.
 const db = new ScubaTalk();
@@ -34,6 +36,24 @@ const script = new ScubaTalk({ minIntervalMs: 1000, maxConcurrent: 1 });
 - **Polling:** only while the screen that needs it is visible. Stop in the background, and back off when nothing is happening. Push is better than polling (see [Alerts & push](./alerts-and-push.md)).
 - **Cache** what you've already loaded. A middleware can do it (see [Getting started](./getting-started.md)).
 
+## Quick repeats of one address
+
+ScubaBoard's web server refuses quick repeats of one address. It isn't documented by the site; this is what we saw (December 2026): three requests to `/account/preferences` within about 0.6 seconds, and the third got a 403. The same requests 1.2 seconds apart all worked.
+
+**What it looks like.** The refusal comes from the web server (Apache), before the forum software, so it says nothing about the member's permissions:
+
+- HTTP 403 with a short HTML page: "You don't have permission to access this resource."
+- The SDK can't tell it from other server refusals: it throws `FORBIDDEN` with "you don't have permission (HTTP 403)" and empty `e.details`. A real permission error has the site's sentence in `e.details[0]`.
+
+**What the SDK does.** Requests to one path wait until 1.2 seconds after the one before started. The query and the method don't matter: `GET /x?page=1` and `POST /x` count as one address. Other paths go ahead meanwhile. The gap is four times `minIntervalMs`, at most 1200 ms, or `minIntervalMs` itself if that's higher.
+
+**What it means for your app:**
+
+- **Settings saves take about 2.5 seconds** (load the form, send it, reload to check). Show progress, and don't set a `timeout` under 10 seconds on them.
+- **Use one client.** Each `ScubaTalk` instance paces only its own requests.
+- **Requests outside the SDK aren't paced:** your own `fetch`, a WebView or a browser opening an address the SDK has just used. Leave 1.2 seconds between them. For example, `resources.download` has already opened the link it returns.
+- **Don't lower the pace.** With `minIntervalMs` under 300, the gap is too short for the live site. Use that only with the mock site.
+
 ## No scraping, crawling or archiving
 
 The SDK has no bulk helpers, and none will be accepted. Don't loop over every page of a forum, mirror threads, harvest member profiles or build a search index. Load what the user is looking at.
@@ -44,7 +64,7 @@ Don't work around captchas, Cloudflare challenges, bans or rate limits. When you
 
 - **`CHALLENGE`:** open the site in a WebView so the person can pass it, then retry.
 - **`RATE_LIMITED`:** wait `e.retryAfter` seconds. Don't rotate accounts, IPs or clients to dodge it.
-- **`FORBIDDEN`:** show the site's reason (`e.details[0]`) and stop.
+- **`FORBIDDEN`:** show the site's reason (`e.details[0]`) and stop. With no reason, it may be the server refusing [quick repeats of one address](#quick-repeats-of-one-address).
 
 The SDK doesn't duplicate the site's rules. ScubaBoard enforces them, and its own wording comes back in `e.details` (see [Errors & retries](./errors.md)). New accounts awaiting approval, for example, can read but not post, and the site says so.
 
