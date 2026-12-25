@@ -6,6 +6,12 @@ Versions before 0.5.0 were development milestones and weren't published.
 
 ## Unreleased
 
+## 0.14.2 (2026-12-25)
+
+### Patch Changes
+
+- 2deadea: Saving preferences no longer fails with "you don't have permission (HTTP 403)". ScubaBoard's server refuses quick repeats of one address, and a save loaded the same page twice before sending. Requests to the same path are now spaced 1.2 seconds apart (other paths aren't held up), and `preferences.update`, `profile.update` and `privacy.update` load the form fewer times. `forms.save` takes the form as `loaded` when you already have it.
+
 ## 0.14.1 (2026-12-23)
 
 ### Patch Changes
